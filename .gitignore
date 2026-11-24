@@ -1,0 +1,21 @@
+# Build directory
+/build/
+
+# Compiled files
+*.o
+*.elf
+*.3dsx
+*.cia
+*.3ds
+*.cxi
+*.3dsx.map
+
+# Generated banner files
+*.bnr
+
+# Temporary files
+*.tmp
+*.bak
+*~
+.DS_Store
+Thumbs.db

@@ -1,0 +1,13 @@
+#pragma once
+
+struct Settings {
+    bool sound = true;
+    int language = 0;  
+    int palette = 0;   
+
+    void load(const char* path);
+    bool save(const char* path) const;
+};
+
+constexpr int PALETTE_COUNT = 2;
+constexpr int LANGUAGE_COUNT = 2;
