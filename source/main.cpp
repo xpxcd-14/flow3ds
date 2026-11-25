@@ -929,10 +929,12 @@ void drawBottomSettings(const Game& g) {
     const char* values[SET_ROWS];
     values[0] = !soundOk ? tr(S::SetUnavailable) : g.settings.sound ? tr(S::SetOn) : tr(S::SetOff);
     values[1] = g.settings.language == 0 ? "English" : "Español";
-    values[2] = g.settings.palette == 0 ? tr(S::SetPalette0)
-              : g.settings.palette == 1 ? tr(S::SetPalette1)
-              : g.settings.palette == 2 ? tr(S::SetPalette2)
-                                        : tr(S::SetPalette3);
+    static constexpr S kPaletteKeys[PALETTE_COUNT] = {
+        S::SetPalette0, S::SetPalette1, S::SetPalette2, S::SetPalette3,
+        S::SetPalette4, S::SetPalette5, S::SetPalette6, S::SetPalette7,
+        S::SetPalette8
+    };
+    values[2] = tr(kPaletteKeys[g.settings.palette]);
     values[3] = g.settings.bg ? tr(S::SetOn) : tr(S::SetOff);
 
     for (int i = 0; i < SET_ROWS; ++i) {
