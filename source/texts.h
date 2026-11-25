@@ -36,11 +36,14 @@
     X(SetSound, "Sound", "Sonido")                                                                     \
     X(SetLanguage, "Language", "Idioma")                                                               \
     X(SetColors, "Colors", "Colores")                                                                  \
+    X(SetBackground, "Anim. BG", "Fondo anim.")                                                                  \
     X(SetOn, "On", "Sí")                                                                               \
     X(SetOff, "Off", "No")                                                                             \
     X(SetUnavailable, "Unavailable", "No disponible")                                                  \
     X(SetPalette0, "Classic", "Clásica")                                                               \
     X(SetPalette1, "Color-blind", "Daltonismo")                                                        \
+    X(SetPalette2, "Blue tones", "Tonos azules")                                                        \
+    X(SetPalette3, "Pastel", "Pastel")                                                        \
     X(SetHint, "Up/Down: select   A: change   B: back", "Arriba/Abajo: elegir   A: cambiar   B: volver") \
     X(SndNoFirm, "dspfirm.cdc not found in SD:/3ds/", "falta dspfirm.cdc en SD:/3ds/")                 \
     X(SndFail, "DSP error 0x%08X", "error del DSP 0x%08X")                                             \

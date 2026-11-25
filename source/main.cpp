@@ -51,22 +51,22 @@ const float MENU_PX[MENU_COUNT] = {37.f, 22.f, 22.f, 22.f};
 
 // level selection
 constexpr int LV_COLS = 6, LV_ROWS = 5, LV_PER_PAGE = LV_COLS * LV_ROWS;
-constexpr int LV_BTN = 40;                      // lado del botón (cuadrado)
-constexpr int LV_CELL_W = 48, LV_CELL_H = 46;   // separación entre botones
-constexpr int LV_X0 = (320 - ((LV_COLS - 1) * LV_CELL_W + LV_BTN)) / 2;  // cuadrícula centrada
+constexpr int LV_BTN = 40;                      // button side (square)
+constexpr int LV_CELL_W = 48, LV_CELL_H = 46;   // spacing between buttons
+constexpr int LV_X0 = (320 - ((LV_COLS - 1) * LV_CELL_W + LV_BTN)) / 2;  // centered grid
 constexpr int LV_Y0 = (240 - ((LV_ROWS - 1) * LV_CELL_H + LV_BTN)) / 2;
 
 // daily puzzles 4 buttons
 constexpr int DAILY_COLS = 4;                                    // buttons /col
 constexpr int DAILY_ROWS = (DAILY_COUNT + DAILY_COLS - 1) / DAILY_COLS;
 constexpr int DAILY_BTN_X0 = (320 - ((DAILY_COLS - 1) * LV_CELL_W + LV_BTN)) / 2;
-constexpr int DAILY_BTN_Y0 = (240 - ((DAILY_ROWS - 1) * LV_CELL_H + LV_BTN)) / 2;  // centrado en vertical
+constexpr int DAILY_BTN_Y0 = (240 - ((DAILY_ROWS - 1) * LV_CELL_H + LV_BTN)) / 2;  // vertically centered
 
 // game
 constexpr int HUD_H = 20;
 
 // options
-constexpr int SET_ROWS = 3, SET_Y0 = 44, SET_ROW_H = 40;
+constexpr int SET_ROWS = 4, SET_Y0 = 44, SET_ROW_H = 40;
 
 const u32 COL_BG = rgb(0, 0, 0);
 const u32 COL_TEXT = rgb(255, 255, 255);
@@ -264,7 +264,7 @@ void drawBoard(const Board& b, const Layout& L) {
     const float bw = (float)(cs * w), bh = (float)(cs * h);
     const u32 gridCol = rgb(66, 102, 62);
 
-    gfx::rect((float)L.ox, (float)L.oy, Z, bw, bh, rgb(0, 0, 0, 150));  // translúcido: se ven las líneas del fondo
+    gfx::rect((float)L.ox, (float)L.oy, Z, bw, bh, rgb(0, 0, 0, 150));  // translucent: the lines in the background are visible
 
     for (int y = 0; y < h; ++y)
         for (int x = 0; x < w; ++x) {
@@ -637,6 +637,7 @@ void changeSetting(Game& g, int row) {
             break;
         case 1: g.settings.language = (g.settings.language + 1) % LANGUAGE_COUNT; break;
         case 2: g.settings.palette = (g.settings.palette + 1) % PALETTE_COUNT; break;
+        case 3: g.settings.bg = !g.settings.bg; break;
     }
     applySettings(g);
     saveSettings(g);
@@ -924,11 +925,15 @@ void drawBottomPlay(const Game& g) {
 void drawBottomSettings(const Game& g) {
     const AudioInfo& a = audio::info();
     const bool soundOk = a.status == AudioStatus::Ok;
-    const char* labels[SET_ROWS] = {tr(S::SetSound), tr(S::SetLanguage), tr(S::SetColors)};
+    const char* labels[SET_ROWS] = {tr(S::SetSound), tr(S::SetLanguage), tr(S::SetColors), tr(S::SetBackground)};
     const char* values[SET_ROWS];
     values[0] = !soundOk ? tr(S::SetUnavailable) : g.settings.sound ? tr(S::SetOn) : tr(S::SetOff);
     values[1] = g.settings.language == 0 ? "English" : "Español";
-    values[2] = g.settings.palette == 0 ? tr(S::SetPalette0) : tr(S::SetPalette1);
+    values[2] = g.settings.palette == 0 ? tr(S::SetPalette0)
+              : g.settings.palette == 1 ? tr(S::SetPalette1)
+              : g.settings.palette == 2 ? tr(S::SetPalette2)
+                                        : tr(S::SetPalette3);
+    values[3] = g.settings.bg ? tr(S::SetOn) : tr(S::SetOff);
 
     for (int i = 0; i < SET_ROWS; ++i) {
         const float y = (float)(SET_Y0 + i * SET_ROW_H);
@@ -973,7 +978,8 @@ void stepGame(Game& g, u32 kDown, u32 kHeld, u32 kUp, const touchPosition& touch
     g.dtMs = std::min(250.f, (float)(now - g.lastMs));  
     g.lastMs = now;
     g.save.dailySync(todayYmd());  
-    if (!(BG_PAUSE_WHILE_PLAYING && g.screen == Screen::Play)) bg::update(std::min(g.dtMs, 50.f) / 1000.f);
+    if (BG_ENABLED && g.settings.bg && !(BG_PAUSE_WHILE_PLAYING && g.screen == Screen::Play))
+        bg::update(std::min(g.dtMs, 50.f) / 1000.f);
     if (g.menuStagger && (int)(now - g.menuAppearStart) > anim::staggerTotalMs(MENU_COUNT)) g.menuStagger = false;
 
     switch (g.screen) {
@@ -996,14 +1002,14 @@ void renderFrame(const Game& g, C3D_RenderTarget* top, C3D_RenderTarget* bot) {
 
     C2D_TargetClear(top, COL_BG);
     C2D_SceneBegin(top);
-    bg::draw(false);
+    if (BG_ENABLED && g.settings.bg) bg::draw(false);
     gfx::setFade(fade);
     drawTop(g);
     gfx::setFade(1.f);
 
     C2D_TargetClear(bot, COL_BG);
     C2D_SceneBegin(bot);
-    bg::draw(true);
+    if (BG_ENABLED && g.settings.bg) bg::draw(true);
     gfx::setFade(menuChain ? 1.f : fade);
     drawBottom(g);
     gfx::setFade(1.f);
