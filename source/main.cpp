@@ -82,7 +82,9 @@ const u32 COL_RED = rgb(240, 15, 15);
 const u32 COL_BLUE = rgb(40, 110, 255);
 
 // title letters colors
-const u32 TITLE_CYCLE[5] = {rgb(255, 0, 0), rgb(0, 128, 0), rgb(0, 0, 255), rgb(238, 238, 0), rgb(255, 127, 0)};
+u32 TITLE_CYCLE[5] = {rgb(255, 0, 0), rgb(0, 128, 0), rgb(0, 0, 255), rgb(238, 238, 0), rgb(255, 127, 0)};
+
+const u32 SIZE_COLORS[5] = {rgb(255, 0, 0), rgb(0, 128, 0), rgb(0, 0, 255), rgb(238, 238, 0), rgb(255, 127, 0)};
 
 // --------------------------------------------------------------------
 enum class Screen { Menu, Packs, Levels, Play, Settings, TimeTrial, Daily };
@@ -168,6 +170,7 @@ void applySettings(const Game& g) {
     audio::setEnabled(g.settings.sound);
     setLanguage((Lang)g.settings.language);
     gfx::setPalette(g.settings.palette);
+    for (int i = 0; i < 5; ++i) TITLE_CYCLE[i] = gfx::flowColor(i);
 }
 
 // fade in
@@ -669,7 +672,7 @@ void drawTopTitle(const char* title, bool backIcon) {
 }
 
 void drawTopMenu(const Game& g) {
-    const u32 cols[7] = {rgb(255, 0, 0), rgb(0, 128, 0), rgb(0, 0, 255), rgb(238, 238, 0), COL_TEXT, COL_TEXT, COL_TEXT};
+    const u32 cols[7] = {TITLE_CYCLE[0], TITLE_CYCLE[1], TITLE_CYCLE[2], TITLE_CYCLE[3], COL_TEXT, COL_TEXT, COL_TEXT};
     gfx::titleText(TOP_W / 2.f, 104, 64, "flow3ds", cols, 7);
     gfx::text(TOP_W / 2.f, 148, 24, COL_TEXT, CENTER, "%s", VERSION_TEXT);
     if (g.packs.empty()) gfx::text(TOP_W / 2.f, 184, 16, COL_WARN, CENTER, "%s", tr(S::NoPacks));
@@ -747,7 +750,7 @@ void drawLevelButton(float x, float y, u32 border, bool selected, bool done, boo
     gfx::text(x + sz / 2, y + sz / 2, 17, COL_TEXT, CENTER, "%s", label);
 }
 
-u32 sizeBorderColor(int size) { return TITLE_CYCLE[(((size - 5) % 5) + 5) % 5]; }
+u32 sizeBorderColor(int size) { return SIZE_COLORS[(((size - 5) % 5) + 5) % 5]; }
 
 void drawBottomDaily(const Game& g) {
     const int ymd = todayYmd();
