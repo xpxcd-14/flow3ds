@@ -19,6 +19,11 @@
     X(TtRecord, "New record!", "¡Nuevo récord!")                                                       \
     X(DailyPlay, "daily puzzle", "puzzle diario")                                                      \
     X(DailyEarned, "+1 hint!", "¡+1 pista!")                                                           \
+    X(DailyStreak, "Current streak: %d days", "Racha actual: %d días")                                 \
+    X(DailyStreak1, "Current streak: %d day", "Racha actual: %d día")                                  \
+    X(DailyBest, "Longest streak: %d days", "Racha más larga: %d días")                                \
+    X(DailyBest1, "Longest streak: %d day", "Racha más larga: %d día")                                 \
+    X(DailyDays, "Days played: %d", "Días jugados: %d")                                                \
     X(LvPage, "page %d/%d  -  %dx%d", "página %d/%d  -  %dx%d")                                        \
     X(LvTotals, "completed %d/%d    stars %d/%d", "completados %d/%d    estrellas %d/%d")             \
     X(LvName, "level %d", "nivel %d")                                                                  \

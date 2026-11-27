@@ -3,12 +3,26 @@
 #include <cstdio>
 #include <cstring>
 
+namespace {
+int dayNumber(int ymd) {
+    int y = ymd / 10000;
+    const int m = ymd / 100 % 100, d = ymd % 100;
+    y -= m <= 2;
+    const int era = (y >= 0 ? y : y - 399) / 400;
+    const int yoe = y - era * 400;
+    const int doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+    const int doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    return era * 146097 + doe - 719468;
+}
+}
+
 void SaveData::load(const char* path) {
     data_.clear();
     hintsUsed_ = 0;
     bonusHints_ = 0;
     dailyDate_ = 0;
     dailyMask_ = 0;
+    streakLast_ = streak_ = streakBest_ = daysPlayed_ = 0;
     tt_.clear();
     FILE* f = fopen(path, "r");
     if (!f) return;
@@ -36,7 +50,12 @@ void SaveData::load(const char* path) {
             }
             if (strcmp(pack, "@daily") == 0) {
                 int d = 0, m = 0;
-                if (fscanf(f, "%d %d", &d, &m) == 2) { dailyDate_ = d; dailyMask_ = m & ((1 << DAILY_COUNT) - 1); }
+                if (fscanf(f, "%d %d", &d, &m) == 2) { dailyDate_ = d; dailyMask_ = m & ((1 << DAILY_MAX) - 1); }
+                continue;
+            }
+            if (strcmp(pack, "@streak") == 0) {
+                int a = 0, b = 0, c = 0, d = 0;
+                if (fscanf(f, "%d %d %d %d", &a, &b, &c, &d) == 4) { streakLast_ = a; streak_ = b; streakBest_ = c; daysPlayed_ = d; }
                 continue;
             }
             if (strcmp(pack, "@tt") == 0) {
@@ -72,6 +91,7 @@ bool SaveData::save(const char* path) const {
     if (!f) return false;
     fprintf(f, "FFSAVE 2\n@hints %u\n@bonus %u\n@daily %d %d\n", (unsigned)hintsUsed_, (unsigned)bonusHints_,
             dailyDate_, dailyMask_);
+    fprintf(f, "@streak %d %d %d %d\n", streakLast_, streak_, streakBest_, daysPlayed_);
     for (const auto& kv : tt_) fprintf(f, "@tt %d %d %d\n", kv.first / 10000, kv.first % 10000, kv.second);
     for (const auto& kv : data_)
         for (size_t i = 0; i < kv.second.size(); ++i) {
@@ -129,24 +149,34 @@ void SaveData::dailySync(int ymd) {
 }
 
 bool SaveData::dailyDone(int ymd, int idx) const {
-    return dailyDate_ == ymd && idx >= 0 && idx < DAILY_COUNT && (dailyMask_ & (1 << idx)) != 0;
+    return dailyDate_ == ymd && idx >= 0 && idx < DAILY_MAX && (dailyMask_ & (1 << idx)) != 0;
 }
 
 int SaveData::dailyRemaining(int ymd) const {
     int n = 0;
-    for (int i = 0; i < 8; ++i) n += dailyDone(ymd, i) ? 0 : 1;
+    for (int i = 0; i < dailyCount(ymd); ++i) n += dailyDone(ymd, i) ? 0 : 1;
     return n;
 }
 
 bool SaveData::dailyComplete(int ymd, int idx) {
     dailySync(ymd);
-    if (idx < 0 || idx >= DAILY_COUNT || (dailyMask_ & (1 << idx))) return false;
+    if (idx < 0 || idx >= dailyCount(ymd) || (dailyMask_ & (1 << idx))) return false;
     dailyMask_ |= 1 << idx;
-    if (dailyMask_ == (1 << DAILY_COUNT) - 1) {
+    if (dailyMask_ == (1 << dailyCount(ymd)) - 1) {
         ++bonusHints_;
+        const int diff = dayNumber(ymd) - dayNumber(streakLast_);
+        streak_ = (streakLast_ != 0 && diff == 1) ? streak_ + 1 : 1;
+        streakLast_ = ymd;
+        if (streak_ > streakBest_) streakBest_ = streak_;
+        ++daysPlayed_;
         return true;
     }
     return false;
+}
+
+int SaveData::streakCurrent(int ymd) const {
+    if (streakLast_ == 0) return 0;
+    return dayNumber(ymd) - dayNumber(streakLast_) <= 1 ? streak_ : 0;  // broken if a day was skipped
 }
 
 int SaveData::ttBest(int size, int seconds) const {

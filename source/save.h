@@ -31,7 +31,9 @@ public:
     int dailyRemaining(int ymd) const;       
 
     bool dailyComplete(int ymd, int idx);
-
+    int streakCurrent(int ymd) const;
+    int streakBest() const { return streakBest_; }
+    int daysPlayed() const { return daysPlayed_; }
     int ttBest(int size, int seconds) const;
     bool ttUpdate(int size, int seconds, int solved);
 
@@ -41,5 +43,6 @@ private:
     uint32_t bonusHints_ = 0;
     int dailyDate_ = 0;
     int dailyMask_ = 0;
+    int streakLast_ = 0, streak_ = 0, streakBest_ = 0, daysPlayed_ = 0;
     std::map<int, int> tt_;
 };

@@ -57,10 +57,10 @@ constexpr int LV_X0 = (320 - ((LV_COLS - 1) * LV_CELL_W + LV_BTN)) / 2;  // cent
 constexpr int LV_Y0 = (240 - ((LV_ROWS - 1) * LV_CELL_H + LV_BTN)) / 2;
 
 // daily puzzles 4 buttons
-constexpr int DAILY_COLS = 4;                                    // buttons /col
-constexpr int DAILY_ROWS = (DAILY_COUNT + DAILY_COLS - 1) / DAILY_COLS;
+constexpr int DAILY_COLS = 4;
 constexpr int DAILY_BTN_X0 = (320 - ((DAILY_COLS - 1) * LV_CELL_W + LV_BTN)) / 2;
-constexpr int DAILY_BTN_Y0 = (240 - ((DAILY_ROWS - 1) * LV_CELL_H + LV_BTN)) / 2;  // vertically centered
+inline int dailyRows(int n) { return (n + DAILY_COLS - 1) / DAILY_COLS; }
+inline int dailyY0(int n) { return (240 - ((dailyRows(n) - 1) * LV_CELL_H + LV_BTN)) / 2; }
 
 // game
 constexpr int HUD_H = 20;
@@ -474,7 +474,7 @@ void updateMenu(Game& g, u32 kDown, const touchPosition& t) {
             break;
         case 1:
             g.dailySel = 0;
-            for (int i = DAILY_COUNT - 1; i >= 0; --i)
+            for (int i = dailyCount(todayYmd()) - 1; i >= 0; --i)
                 if (!g.save.dailyDone(todayYmd(), i)) g.dailySel = i;
             goTo(g, Screen::Daily);
             break;
@@ -546,20 +546,22 @@ void updateTrialMenu(Game& g, u32 kDown, const touchPosition& t) {
 void updateDailyMenu(Game& g, u32 kDown, const touchPosition& t) {
     if (kDown & KEY_SELECT) { openSettings(g); return; }
     if (kDown & KEY_B) { audio::play(Sfx::Select); goTo(g, Screen::Menu); return; }
+    const int ymd = todayYmd(), n = dailyCount(ymd), y0 = dailyY0(n);
+    g.dailySel = std::min(g.dailySel, n - 1);
     if (kDown & KEY_DLEFT) g.dailySel = std::max(0, g.dailySel - 1);
-    if (kDown & KEY_DRIGHT) g.dailySel = std::min(DAILY_COUNT - 1, g.dailySel + 1);
+    if (kDown & KEY_DRIGHT) g.dailySel = std::min(n - 1, g.dailySel + 1);
     if (kDown & KEY_DUP)   g.dailySel = std::max(0, g.dailySel - DAILY_COLS);
-    if (kDown & KEY_DDOWN) g.dailySel = std::min(DAILY_COUNT - 1, g.dailySel + DAILY_COLS);
+    if (kDown & KEY_DDOWN) g.dailySel = std::min(n - 1, g.dailySel + DAILY_COLS);
     bool open = (kDown & KEY_A) != 0;
     if (kDown & KEY_TOUCH) {
-        const int col = (t.px - DAILY_BTN_X0) / LV_CELL_W, row = (t.py - DAILY_BTN_Y0) / LV_CELL_H;
-        if (t.px >= DAILY_BTN_X0 && t.py >= DAILY_BTN_Y0 && col < DAILY_COLS && row < DAILY_ROWS &&
-            row * DAILY_COLS + col < DAILY_COUNT) {
+        const int col = (t.px - DAILY_BTN_X0) / LV_CELL_W, row = (t.py - y0) / LV_CELL_H;
+        if (t.px >= DAILY_BTN_X0 && t.py >= y0 && col < DAILY_COLS && row < dailyRows(n) &&
+            row * DAILY_COLS + col < n) {
             g.dailySel = row * DAILY_COLS + col;
             open = true;
         }
     }
-    if (open && !g.save.dailyDone(todayYmd(), g.dailySel)) {
+    if (open && !g.save.dailyDone(ymd, g.dailySel)) {
         audio::play(Sfx::Select);
         startDaily(g, g.dailySel);
     }
@@ -671,6 +673,14 @@ void drawTopTitle(const char* title, bool backIcon) {
     gfx::text(308, 226, 15, COL_TEXT, CENTER, "%s", tr(S::MenuSettings));
 }
 
+void drawTopDaily(const Game& g) {
+    drawTopTitle(tr(S::MenuDaily), true);
+    const int ymd = todayYmd(), cur = g.save.streakCurrent(ymd), best = g.save.streakBest();
+    gfx::text(TOP_W / 2.f, 154, 12, COL_TEXT, CENTER, tr(cur == 1 ? S::DailyStreak1 : S::DailyStreak), cur);
+    gfx::text(TOP_W / 2.f, 174, 12, COL_TEXT, CENTER, tr(best == 1 ? S::DailyBest1 : S::DailyBest), best);
+    gfx::text(TOP_W / 2.f, 194, 12, COL_TEXT, CENTER, tr(S::DailyDays), g.save.daysPlayed());
+}
+
 void drawTopMenu(const Game& g) {
     const u32 cols[7] = {TITLE_CYCLE[0], TITLE_CYCLE[1], TITLE_CYCLE[2], TITLE_CYCLE[3], COL_TEXT, COL_TEXT, COL_TEXT};
     gfx::titleText(TOP_W / 2.f, 104, 64, "flow3ds", cols, 7);
@@ -740,7 +750,7 @@ void drawBottomTrialMenu(const Game& g) {
 void drawLevelButton(float x, float y, u32 border, bool selected, bool done, bool star, const char* label) {
     const float sz = (float)LV_BTN;
     gfx::rect(x, y, Z, sz, sz, rgb(0, 0, 0, 150));
-    if (done) gfx::rect(x, y, Z, sz, sz, gfx::withAlpha(border, 0.22f));  // completado: tinte suave del color
+    if (done) gfx::rect(x, y, Z, sz, sz, gfx::withAlpha(border, 0.22f));
     if (star) gfx::star(x + sz / 2, y + sz / 2 + 1, 16.f, rgb(105, 105, 105), 0.5f);
     const u32 frame = selected ? rgb(200, 200, 200) : border;
     gfx::rect(x, y, Z, sz, 2, frame);
@@ -753,9 +763,9 @@ void drawLevelButton(float x, float y, u32 border, bool selected, bool done, boo
 u32 sizeBorderColor(int size) { return SIZE_COLORS[(((size - 5) % 5) + 5) % 5]; }
 
 void drawBottomDaily(const Game& g) {
-    const int ymd = todayYmd();
-    for (int i = 0; i < DAILY_COUNT; ++i) {
-        const float x = (float)(DAILY_BTN_X0 + (i % DAILY_COLS) * LV_CELL_W), y = (float)(DAILY_BTN_Y0 + (i / DAILY_COLS) * LV_CELL_H);
+    const int ymd = todayYmd(), n = dailyCount(ymd), y0 = dailyY0(n);
+    for (int i = 0; i < n; ++i) {
+        const float x = (float)(DAILY_BTN_X0 + (i % DAILY_COLS) * LV_CELL_W), y = (float)(y0 + (i / DAILY_COLS) * LV_CELL_H);
         const bool done = g.save.dailyDone(ymd, i);
         char label[16];
         snprintf(label, sizeof label, "%dx%d", dailySize(ymd, i), dailySize(ymd, i));
@@ -877,8 +887,10 @@ void drawPlayArea(const Board& b, const char* third) {
     }
     const float gap = std::max(4.f, (288.f - sum) / 3.f);
     float x = 16.f;
+    const bool overMoves = b.moves() > b.numFlows();
     for (int i = 0; i < 4; ++i) {
-        gfx::text(x, 10, 12, COL_TEXT, LEFT, "%s", hud[i]);
+        const u32 col = (i == 1 && overMoves) ? rgb(255, 127, 0) : COL_TEXT;
+        gfx::text(x, 10, 12, col, LEFT, "%s", hud[i]);
         x += widths[i] + gap;
     }
     drawBoard(b, boardLayout(b));
@@ -963,7 +975,7 @@ void drawTop(const Game& g) {
         case Screen::Play: drawTopPlay(g); break;
         case Screen::Settings: drawTopTitle(tr(S::SetTitle), true); break;
         case Screen::TimeTrial: drawTopTitle(tr(S::MenuTimeTrial), true); break;
-        case Screen::Daily: drawTopTitle(tr(S::MenuDaily), true); break;
+        case Screen::Daily: drawTopDaily(g); break;
     }
 }
 

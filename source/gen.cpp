@@ -101,6 +101,11 @@ namespace {
 uint64_t dailySeed(int ymd, int idx) { return (uint64_t)ymd * 1000003ull + (uint64_t)idx * 7919ull + 12345ull; }
 }  // namespace
 
+int dailyCount(int ymd) {
+    Rng r(dailySeed(ymd, 99) ^ 0x3C3C3C3Cull);
+    return DAILY_MIN + r.range(DAILY_MAX - DAILY_MIN + 1);
+}
+
 int dailySize(int ymd, int idx) {
     Rng r(dailySeed(ymd, idx) ^ 0xA5A5A5A5ull);
     return 5 + r.range(4);  // 5, 6, 7 or 8
@@ -116,7 +121,7 @@ Rgb8 dailyColor(int ymd, int idx) {
     // random color for daily levels buttons
     Rng base(dailySeed(ymd, 0) ^ 0x5151ull);
     Rng jitter(dailySeed(ymd, idx) ^ 0x7777ull);
-    const float hue = (float)(((base.range(360) + idx * (360 / DAILY_COUNT) + jitter.range(13) - 6) % 360 + 360) % 360);
+    const float hue = (float)(((base.range(360) + idx * (360 / dailyCount(ymd)) + jitter.range(13) - 6) % 360 + 360) % 360);
     const float s = 0.75f, v = (idx % 2 == 0) ? 0.82f : 0.62f;  // alt brightness
     const float hp = hue / 60.f;
     const float cch = v * s, x = cch * (1.f - std::fabs(std::fmod(hp, 2.f) - 1.f)), m = v - cch;

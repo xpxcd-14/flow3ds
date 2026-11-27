@@ -24,7 +24,8 @@ bool generateLevel(int size, uint64_t seed, LevelDef& out);
 // date as a YYYYMMDD number, based on seconds since 1970 (console's local time).
 int ymdFromEpoch(long long epochSeconds);
 
-constexpr int DAILY_COUNT = 8;
+constexpr int DAILY_MIN = 2, DAILY_MAX = 12;
+int dailyCount(int ymd);
 int dailySize(int ymd, int idx);
 LevelDef dailyLevel(int ymd, int idx);
 
