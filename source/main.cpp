@@ -55,6 +55,10 @@ constexpr int LV_BTN = 40;                      // button side (square)
 constexpr int LV_CELL_W = 48, LV_CELL_H = 46;   // spacing between buttons
 constexpr int LV_X0 = (320 - ((LV_COLS - 1) * LV_CELL_W + LV_BTN)) / 2;  // centered grid
 constexpr int LV_Y0 = (240 - ((LV_ROWS - 1) * LV_CELL_H + LV_BTN)) / 2;
+// PROGRESSION
+inline int lvCols(const Pack& p) { return p.group == "Progression" ? 5 : LV_COLS; }
+inline int lvPerPage(const Pack& p) { return lvCols(p) * LV_ROWS; }
+inline int lvX0(int cols) { return (320 - ((cols - 1) * LV_CELL_W + LV_BTN)) / 2; }
 
 // daily puzzles 4 buttons
 constexpr int DAILY_COLS = 4;
@@ -526,23 +530,25 @@ void updatePacks(Game& g, u32 kDown, const touchPosition& t) {
 }
 
 void updateLevels(Game& g, u32 kDown, const touchPosition& t) {
-    const int n = (int)curPack(g).levels.size();
+    const Pack& p = curPack(g);
+    const int n = (int)p.levels.size();
+    const int cols = lvCols(p), perPage = lvPerPage(p), x0 = lvX0(cols);
     int& sel = g.levelSel;
     if (kDown & KEY_SELECT) { openSettings(g); return; }
     if (kDown & KEY_DLEFT) sel = std::max(0, sel - 1);
     if (kDown & KEY_DRIGHT) sel = std::min(n - 1, sel + 1);
-    if (kDown & KEY_DUP) sel = std::max(0, sel - LV_COLS);
-    if (kDown & KEY_DDOWN) sel = std::min(n - 1, sel + LV_COLS);
-    if (kDown & KEY_L) sel = std::max(0, sel - LV_PER_PAGE);
-    if (kDown & KEY_R) sel = std::min(n - 1, sel + LV_PER_PAGE);
+    if (kDown & KEY_DUP) sel = std::max(0, sel - cols);
+    if (kDown & KEY_DDOWN) sel = std::min(n - 1, sel + cols);
+    if (kDown & KEY_L) sel = std::max(0, sel - perPage);
+    if (kDown & KEY_R) sel = std::min(n - 1, sel + perPage);
     if (kDown & KEY_B) { audio::play(Sfx::Back); goTo(g, Screen::Packs); return; }
 
     bool start = (kDown & KEY_A) != 0;
     if (kDown & KEY_TOUCH) {
-        const int col = (t.px - LV_X0) / LV_CELL_W;
+        const int col = (t.px - x0) / LV_CELL_W;
         const int row = (t.py - LV_Y0) / LV_CELL_H;
-        if (t.px >= LV_X0 && t.py >= LV_Y0 && col < LV_COLS && row < LV_ROWS) {
-            const int idx = (sel / LV_PER_PAGE) * LV_PER_PAGE + row * LV_COLS + col;
+        if (t.px >= x0 && t.py >= LV_Y0 && col < cols && row < LV_ROWS) {
+            const int idx = (sel / perPage) * perPage + row * cols + col;
             if (idx < n) { sel = idx; start = true; }
         }
     }
@@ -848,13 +854,14 @@ void drawTopWeekly(const Game& g) {
 void drawTopLevels(const Game& g) {
     const Pack& p = curPack(g);
     const int n = (int)p.levels.size();
-    const int pages = (n + LV_PER_PAGE - 1) / LV_PER_PAGE;
+    const int perPage = lvPerPage(p);
+    const int pages = (n + perPage - 1) / perPage;
     const LevelDef& d = p.levels[g.levelSel];
-    const LevelDef& pd = p.levels[(g.levelSel / LV_PER_PAGE) * LV_PER_PAGE];
+    const LevelDef& pd = p.levels[(g.levelSel / perPage) * perPage];
     const LevelRecord r = g.save.get(p.file, g.levelSel);
 
     gfx::text(TOP_W / 2.f, 34, 30, packColor(p), CENTER, "%s", p.name.c_str());
-    gfx::text(TOP_W / 2.f, 66, 16, COL_DIM, CENTER, tr(S::LvPage), g.levelSel / LV_PER_PAGE + 1, pages, pd.w, pd.h);
+    gfx::text(TOP_W / 2.f, 66, 16, COL_DIM, CENTER, tr(S::LvPage), g.levelSel / perPage + 1, pages, pd.w, pd.h);
     gfx::text(TOP_W / 2.f, 86, 16, COL_DIM, CENTER, tr(S::LvTotals), g.save.completed(p.file), n, g.save.stars(p.file), n);
 
     gfx::text(TOP_W / 2.f, 128, 26, COL_YELLOW, CENTER, tr(S::LvName), g.levelSel + 1);
@@ -867,12 +874,13 @@ void drawTopLevels(const Game& g) {
 void drawBottomLevels(const Game& g) {
     const Pack& p = curPack(g);
     const int n = (int)p.levels.size();
-    const int page = g.levelSel / LV_PER_PAGE;
-    for (int i = 0; i < LV_PER_PAGE; ++i) {
-        const int idx = page * LV_PER_PAGE + i;
+    const int cols = lvCols(p), perPage = lvPerPage(p), x0 = lvX0(cols);
+    const int page = g.levelSel / perPage;
+    for (int i = 0; i < perPage; ++i) {
+        const int idx = page * perPage + i;
         if (idx >= n) break;
-        const float x = (float)(LV_X0 + (i % LV_COLS) * LV_CELL_W);
-        const float y = (float)(LV_Y0 + (i / LV_COLS) * LV_CELL_H);
+        const float x = (float)(x0 + (i % cols) * LV_CELL_W);
+        const float y = (float)(LV_Y0 + (i / cols) * LV_CELL_H);
         const LevelRecord r = g.save.get(p.file, idx);
         char label[16];
         snprintf(label, sizeof label, "%d", idx + 1);
