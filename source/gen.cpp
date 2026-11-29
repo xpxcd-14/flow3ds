@@ -10,6 +10,26 @@ namespace {
 
 constexpr int MIN_SEG = 3;  // minimum length of each segment (in squares)
 
+constexpr double TURN_TEMP = 0.9;
+
+int countTurns(const std::vector<Point>& p) {
+    int t = 0;
+    for (size_t i = 2; i < p.size(); ++i)
+        if (p[i].x - p[i - 1].x != p[i - 1].x - p[i - 2].x || p[i].y - p[i - 1].y != p[i - 1].y - p[i - 2].y) ++t;
+    return t;
+}
+
+bool tooWinding(const std::vector<std::vector<Point>>& segs, int n) {
+    int tot = 0, cnt = 0;
+    for (const auto& s : segs) {
+        const int t = countTurns(s), len = (int)s.size();
+        tot += t;
+        cnt += std::max(len - 2, 0);
+        if (len >= 8 && t > 0.55 * (len - 2)) return true;
+    }
+    return tot > (0.18 + 1.5 / n) * std::max(cnt, 1);
+}
+
 std::vector<Point> hamiltonianPath(int n, Rng& rng) {
     std::vector<Point> path;
     path.reserve((size_t)n * n);
@@ -20,6 +40,7 @@ std::vector<Point> hamiltonianPath(int n, Rng& rng) {
             for (int x = n - 1; x >= 0; --x) path.push_back({x, y});
     }
     const int iters = 25 * n * n;
+    int cur = countTurns(path);
     for (int it = 0; it < iters; ++it) {
         if (rng.range(2) == 0) std::reverse(path.begin(), path.end());
         const Point head = path.back();
@@ -35,6 +56,11 @@ std::vector<Point> hamiltonianPath(int n, Rng& rng) {
         while (!(path[(size_t)j] == q)) ++j;
         if (j >= (int)path.size() - 2) continue;
         std::reverse(path.begin() + j + 1, path.end());
+        const int t = countTurns(path);
+        if (t > cur && (double)rng.next() / 4294967296.0 >= std::exp(-(t - cur) / TURN_TEMP))
+            std::reverse(path.begin() + j + 1, path.end());  // undo
+        else
+            cur = t;
     }
     return path;
 }
@@ -72,13 +98,14 @@ bool generateLevel(int size, uint64_t seed, LevelDef& out) {
     if (size < 3 || size > 14) return false;
     Rng rng(seed * 0x9E3779B97F4A7C15ull + (uint64_t)size);
     for (int attempt = 0; attempt < 500; ++attempt) {
-        const int k = size - 1 + rng.range(2); 
+        const int k = size == 9 ? size - 1 + rng.range(3) : size - 1 + rng.range(2);
         if (size * size - k * MIN_SEG < 0) continue;
         auto segs = cutPath(hamiltonianPath(size, rng), k, rng);
         bool bad = false;  
         for (const auto& s : segs)
             if (std::abs(s.front().x - s.back().x) + std::abs(s.front().y - s.back().y) == 1) bad = true;
         if (bad) continue;
+        if (tooWinding(segs, size)) continue;
         for (int i = (int)segs.size() - 1; i > 0; --i) std::swap(segs[(size_t)i], segs[(size_t)rng.range(i + 1)]);
         LevelDef d;
         d.w = d.h = size;

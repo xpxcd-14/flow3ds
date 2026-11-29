@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import math
 import os
 import random
 import sys
@@ -16,10 +17,15 @@ PACKS = [
     ("pack06_mania9.txt",   "9x9 Mania",    MANIAS, [(9, 150)]),
 ]
 MIN_SEG = 3
+TURN_TEMP = 0.9
+
+
+def count_turns(p):
+    return sum((b[0] - a[0], b[1] - a[1]) != (d[0] - b[0], d[1] - b[1]) for a, b, d in zip(p, p[1:], p[2:]))
 
 
 def color_range(n):
-    return (n - 1, n)
+    return (n - 1, n + 1) if n == 9 else (n - 1, n)
 
 
 def hamiltonian_path(n, rng):
@@ -27,6 +33,7 @@ def hamiltonian_path(n, rng):
     for y in range(n):
         xs = range(n) if y % 2 == 0 else range(n - 1, -1, -1)
         path.extend((x, y) for x in xs)
+    cur = count_turns(path)
     for _ in range(25 * n * n):
         if rng.random() < 0.5:
             path.reverse()
@@ -37,7 +44,10 @@ def hamiltonian_path(n, rng):
         j = path.index(q)
         if j >= len(path) - 2:
             continue
-        path = path[:j + 1] + path[j + 1:][::-1]
+        new = path[:j + 1] + path[j + 1:][::-1]
+        t = count_turns(new)
+        if t <= cur or rng.random() < math.exp(-(t - cur) / TURN_TEMP):  # prefer straight paths
+            path, cur = new, t
     return path
 
 
@@ -58,11 +68,24 @@ def cut_path(path, k, rng):
     return segs
 
 
+def too_winding(segs, n):
+    tot = cnt = 0
+    for s in segs:
+        t = count_turns(s)
+        tot += t
+        cnt += max(len(s) - 2, 0)
+        if len(s) >= 8 and t / (len(s) - 2) > 0.55:
+            return True
+    return tot / max(cnt, 1) > 0.18 + 1.5 / n
+
+
 def make_level(n, rng):
     kmin, kmax = color_range(n)
     while True:
         segs = cut_path(hamiltonian_path(n, rng), rng.randint(kmin, kmax), rng)
         if any(abs(s[0][0] - s[-1][0]) + abs(s[0][1] - s[-1][1]) == 1 for s in segs):
+            continue
+        if too_winding(segs, n):
             continue
         rng.shuffle(segs)
         return segs
