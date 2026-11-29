@@ -24,6 +24,14 @@
     X(DailyBest, "Longest streak: %d days", "Racha más larga: %d días")                                \
     X(DailyBest1, "Longest streak: %d day", "Racha más larga: %d día")                                 \
     X(DailyDays, "Days played: %d", "Días jugados: %d")                                                \
+    X(MenuWeekly, "weekly puzzles", "puzzles semanales")                                               \
+    X(WeeklyPlay, "weekly puzzle", "puzzle semanal")                                                   \
+    X(WeeklyEarned, "+5 hints!", "¡+5 pistas!")                                                        \
+    X(WeeklyStreak, "Current streak: %d weeks", "Racha actual: %d semanas")                            \
+    X(WeeklyStreak1, "Current streak: %d week", "Racha actual: %d semana")                             \
+    X(WeeklyBest, "Longest streak: %d weeks", "Racha más larga: %d semanas")                           \
+    X(WeeklyBest1, "Longest streak: %d week", "Racha más larga: %d semana")                            \
+    X(WeeklyWeeks, "Weeks played: %d", "Semanas jugadas: %d")                                          \
     X(LvPage, "page %d/%d  -  %dx%d", "página %d/%d  -  %dx%d")                                        \
     X(LvTotals, "completed %d/%d    stars %d/%d", "completados %d/%d    estrellas %d/%d")             \
     X(LvName, "level %d", "nivel %d")                                                                  \

@@ -3,19 +3,6 @@
 #include <cstdio>
 #include <cstring>
 
-namespace {
-int dayNumber(int ymd) {
-    int y = ymd / 10000;
-    const int m = ymd / 100 % 100, d = ymd % 100;
-    y -= m <= 2;
-    const int era = (y >= 0 ? y : y - 399) / 400;
-    const int yoe = y - era * 400;
-    const int doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
-    const int doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    return era * 146097 + doe - 719468;
-}
-}
-
 void SaveData::load(const char* path) {
     data_.clear();
     hintsUsed_ = 0;
@@ -23,6 +10,8 @@ void SaveData::load(const char* path) {
     dailyDate_ = 0;
     dailyMask_ = 0;
     streakLast_ = streak_ = streakBest_ = daysPlayed_ = 0;
+    weeklyWeek_ = 0; weeklyMask_ = 0;
+    wStreakLast_ = wStreak_ = wStreakBest_ = weeksPlayed_ = 0;
     tt_.clear();
     FILE* f = fopen(path, "r");
     if (!f) return;
@@ -51,6 +40,17 @@ void SaveData::load(const char* path) {
             if (strcmp(pack, "@daily") == 0) {
                 int d = 0, m = 0;
                 if (fscanf(f, "%d %d", &d, &m) == 2) { dailyDate_ = d; dailyMask_ = m & ((1 << DAILY_MAX) - 1); }
+                continue;
+            }
+            if (strcmp(pack, "@weekly") == 0) {
+                int w = 0;
+                unsigned m = 0;
+                if (fscanf(f, "%d %u", &w, &m) == 2) { weeklyWeek_ = w; weeklyMask_ = m & ((1u << WEEKLY_COUNT) - 1); }
+                continue;
+            }
+            if (strcmp(pack, "@wstreak") == 0) {
+                int a = 0, b = 0, c = 0, d = 0;
+                if (fscanf(f, "%d %d %d %d", &a, &b, &c, &d) == 4) { wStreakLast_ = a; wStreak_ = b; wStreakBest_ = c; weeksPlayed_ = d; }
                 continue;
             }
             if (strcmp(pack, "@streak") == 0) {
@@ -92,6 +92,7 @@ bool SaveData::save(const char* path) const {
     fprintf(f, "FFSAVE 2\n@hints %u\n@bonus %u\n@daily %d %d\n", (unsigned)hintsUsed_, (unsigned)bonusHints_,
             dailyDate_, dailyMask_);
     fprintf(f, "@streak %d %d %d %d\n", streakLast_, streak_, streakBest_, daysPlayed_);
+    fprintf(f, "@weekly %d %u\n@wstreak %d %d %d %d\n", weeklyWeek_, weeklyMask_, wStreakLast_, wStreak_, wStreakBest_, weeksPlayed_);
     for (const auto& kv : tt_) fprintf(f, "@tt %d %d %d\n", kv.first / 10000, kv.first % 10000, kv.second);
     for (const auto& kv : data_)
         for (size_t i = 0; i < kv.second.size(); ++i) {
@@ -174,9 +175,38 @@ bool SaveData::dailyComplete(int ymd, int idx) {
     return false;
 }
 
+bool SaveData::weeklyDone(int week, int idx) const {
+    return weeklyWeek_ == week && idx >= 0 && idx < WEEKLY_COUNT && (weeklyMask_ & (1u << idx)) != 0;
+}
+
+int SaveData::weeklyRemaining(int week) const {
+    int n = 0;
+    for (int i = 0; i < WEEKLY_COUNT; ++i) n += weeklyDone(week, i) ? 0 : 1;
+    return n;
+}
+
+bool SaveData::weeklyComplete(int week, int idx) {
+    if (weeklyWeek_ != week) { weeklyWeek_ = week; weeklyMask_ = 0; }
+    if (idx < 0 || idx >= WEEKLY_COUNT || (weeklyMask_ & (1u << idx))) return false;
+    weeklyMask_ |= 1u << idx;
+    if (weeklyMask_ != (1u << WEEKLY_COUNT) - 1) return false;
+    bonusHints_ += 5;
+    const int diff = dayNumber(week) - dayNumber(wStreakLast_);
+    wStreak_ = (wStreakLast_ != 0 && diff == 7) ? wStreak_ + 1 : 1;
+    wStreakLast_ = week;
+    if (wStreak_ > wStreakBest_) wStreakBest_ = wStreak_;
+    ++weeksPlayed_;
+    return true;
+}
+
+int SaveData::weeklyStreakCurrent(int week) const {
+    if (wStreakLast_ == 0) return 0;
+    return dayNumber(week) - dayNumber(wStreakLast_) <= 7 ? wStreak_ : 0;
+}
+
 int SaveData::streakCurrent(int ymd) const {
     if (streakLast_ == 0) return 0;
-    return dayNumber(ymd) - dayNumber(streakLast_) <= 1 ? streak_ : 0;  // broken if a day was skipped
+    return dayNumber(ymd) - dayNumber(streakLast_) <= 1 ? streak_ : 0; 
 }
 
 int SaveData::ttBest(int size, int seconds) const {

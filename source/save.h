@@ -34,6 +34,12 @@ public:
     int streakCurrent(int ymd) const;
     int streakBest() const { return streakBest_; }
     int daysPlayed() const { return daysPlayed_; }
+    bool weeklyDone(int week, int idx) const;
+    int weeklyRemaining(int week) const;
+    bool weeklyComplete(int week, int idx);
+    int weeklyStreakCurrent(int week) const;
+    int weeklyStreakBest() const { return wStreakBest_; }
+    int weeksPlayed() const { return weeksPlayed_; }
     int ttBest(int size, int seconds) const;
     bool ttUpdate(int size, int seconds, int solved);
 
@@ -44,5 +50,8 @@ private:
     int dailyDate_ = 0;
     int dailyMask_ = 0;
     int streakLast_ = 0, streak_ = 0, streakBest_ = 0, daysPlayed_ = 0;
+    int weeklyWeek_ = 0;
+    unsigned weeklyMask_ = 0;
+    int wStreakLast_ = 0, wStreak_ = 0, wStreakBest_ = 0, weeksPlayed_ = 0;
     std::map<int, int> tt_;
 };

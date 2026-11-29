@@ -128,6 +128,50 @@ namespace {
 uint64_t dailySeed(int ymd, int idx) { return (uint64_t)ymd * 1000003ull + (uint64_t)idx * 7919ull + 12345ull; }
 }  // namespace
 
+int dayNumber(int ymd) {
+    int y = ymd / 10000;
+    const int m = ymd / 100 % 100, d = ymd % 100;
+    y -= m <= 2;
+    const int era = (y >= 0 ? y : y - 399) / 400;
+    const int yoe = y - era * 400;
+    const int doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+    const int doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    return era * 146097 + doe - 719468;
+}
+
+int ymdFromDayNumber(int z) {
+    z += 719468;
+    const int era = (z >= 0 ? z : z - 146096) / 146097;
+    const int doe = z - era * 146097;
+    const int yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    const int y = yoe + era * 400;
+    const int doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    const int mp = (5 * doy + 2) / 153;
+    const int d = doy - (153 * mp + 2) / 5 + 1;
+    const int m = mp < 10 ? mp + 3 : mp - 9;
+    return (y + (m <= 2 ? 1 : 0)) * 10000 + m * 100 + d;
+}
+
+int weekStart(int ymd) {
+    const int n = dayNumber(ymd);
+    return ymdFromDayNumber(n - ((n + 3) % 7 + 7) % 7);
+}
+
+namespace {
+uint64_t weeklySeed(int week, int idx) { return (uint64_t)week * 1000033ull + (uint64_t)idx * 104729ull + 777ull; }
+}  // namespace
+
+int weeklySize(int week, int idx) {
+    Rng r(weeklySeed(week, idx) ^ 0x5A5A5A5Aull);
+    return 5 + r.range(5);
+}
+
+LevelDef weeklyLevel(int week, int idx) {
+    LevelDef d;
+    generateLevel(weeklySize(week, idx), weeklySeed(week, idx), d);
+    return d;
+}
+
 int dailyCount(int ymd) {
     Rng r(dailySeed(ymd, 99) ^ 0x3C3C3C3Cull);
     return DAILY_MIN + r.range(DAILY_MAX - DAILY_MIN + 1);

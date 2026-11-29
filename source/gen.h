@@ -29,5 +29,12 @@ int dailyCount(int ymd);
 int dailySize(int ymd, int idx);
 LevelDef dailyLevel(int ymd, int idx);
 
+constexpr int WEEKLY_COUNT = 30;
+int dayNumber(int ymd);            
+int ymdFromDayNumber(int days);
+int weekStart(int ymd);            
+int weeklySize(int week, int idx);
+LevelDef weeklyLevel(int week, int idx);
+
 struct Rgb8 { uint8_t r, g, b; };
 Rgb8 dailyColor(int ymd, int idx);

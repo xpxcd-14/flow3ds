@@ -45,9 +45,9 @@ const char* const SAVE_FILE = "sdmc:/3ds/flowfree3ds/save.txt";
 const char* const SETTINGS_FILE = "sdmc:/3ds/flowfree3ds/settings.txt";
 
 // main menu: vertical position (center) and size of each option
-constexpr int MENU_COUNT = 4;
-const float MENU_Y[MENU_COUNT] = {40.f, 87.f, 128.f, 165.f};
-const float MENU_PX[MENU_COUNT] = {37.f, 22.f, 22.f, 22.f};
+constexpr int MENU_COUNT = 5;
+const float MENU_Y[MENU_COUNT] = {40.f, 80.f, 116.f, 152.f, 188.f};
+const float MENU_PX[MENU_COUNT] = {37.f, 22.f, 22.f, 22.f, 22.f};
 
 // level selection
 constexpr int LV_COLS = 6, LV_ROWS = 5, LV_PER_PAGE = LV_COLS * LV_ROWS;
@@ -87,8 +87,8 @@ u32 TITLE_CYCLE[5] = {rgb(255, 0, 0), rgb(0, 128, 0), rgb(0, 0, 255), rgb(238, 2
 const u32 SIZE_COLORS[5] = {rgb(255, 0, 0), rgb(0, 128, 0), rgb(0, 0, 255), rgb(238, 238, 0), rgb(255, 127, 0)};
 
 // --------------------------------------------------------------------
-enum class Screen { Menu, Packs, Levels, Play, Settings, TimeTrial, Daily };
-enum class Mode { Free, Daily, Trial };
+enum class Screen { Menu, Packs, Levels, Play, Settings, TimeTrial, Daily, Weekly };
+enum class Mode { Free, Daily, Weekly, Trial };
 
 struct Game {
     std::vector<Pack> packs;
@@ -124,6 +124,9 @@ struct Game {
     int dailyIdx = 0;
     bool dailyEarnedHint = false;
 
+    int weeklySel = 0, weeklyIdx = 0;
+    bool weeklyEarnedHint = false;
+
     // time trial
     int ttSizeIdx = 0, ttDurIdx = 0;
     int ttSolved = 0;
@@ -136,6 +139,8 @@ struct Game {
 const Pack& curPack(const Game& g) { return g.packs[g.packSel]; }
 
 int todayYmd() { return ymdFromEpoch((long long)time(nullptr)); }
+
+int todayWeek() { return weekStart(todayYmd()); }
 
 int totalStars(const Game& g) {
     int n = 0;
@@ -334,6 +339,7 @@ void resetPlayState(Game& g) {
     g.perfect = false;
     g.streak = 0;
     g.dailyEarnedHint = false;
+    g.weeklyEarnedHint = false;
     g.ttNewRecord = false;
 }
 
@@ -349,6 +355,14 @@ void startDaily(Game& g, int idx) {
     g.mode = Mode::Daily;
     g.dailyIdx = idx;
     g.board.load(dailyLevel(todayYmd(), idx));
+    resetPlayState(g);
+    goTo(g, Screen::Play);
+}
+
+void startWeekly(Game& g, int idx) {
+    g.mode = Mode::Weekly;
+    g.weeklyIdx = idx;
+    g.board.load(weeklyLevel(todayWeek(), idx));
     resetPlayState(g);
     goTo(g, Screen::Play);
 }
@@ -399,8 +413,10 @@ void finishLevel(Game& g) {
     if (g.mode == Mode::Free) {
         g.perfect = isPerfect(moves, g.board.numFlows());
         g.save.update(curPack(g).file, g.levelSel, g.perfect, (uint32_t)moves, 0);
-    } else {  // daily cant repeat after completing
+    } else if (g.mode == Mode::Daily) { 
         g.dailyEarnedHint = g.save.dailyComplete(todayYmd(), g.dailyIdx);
+    } else {
+        g.weeklyEarnedHint = g.save.weeklyComplete(todayWeek(), g.weeklyIdx);
     }
     g.save.save(SAVE_FILE);
 }
@@ -446,8 +462,9 @@ void openSettings(Game& g) {
 }
 
 void leavePlay(Game& g) {
-    audio::play(Sfx::Select);
-    goTo(g, g.mode == Mode::Free ? Screen::Levels : g.mode == Mode::Daily ? Screen::Daily : Screen::TimeTrial);
+    audio::play(Sfx::Back);
+    goTo(g, g.mode == Mode::Free ? Screen::Levels : g.mode == Mode::Daily ? Screen::Daily
+                                  : g.mode == Mode::Weekly ? Screen::Weekly : Screen::TimeTrial);
 }
 
 // --------------------------------------------------------------------
@@ -478,14 +495,20 @@ void updateMenu(Game& g, u32 kDown, const touchPosition& t) {
                 if (!g.save.dailyDone(todayYmd(), i)) g.dailySel = i;
             goTo(g, Screen::Daily);
             break;
-        case 2: goTo(g, Screen::TimeTrial); break;
+        case 2:
+            g.weeklySel = 0;
+            for (int i = WEEKLY_COUNT - 1; i >= 0; --i)
+                if (!g.save.weeklyDone(todayWeek(), i)) g.weeklySel = i;
+            goTo(g, Screen::Weekly);
+            break;
+        case 3: goTo(g, Screen::TimeTrial); break;
         default: openSettings(g); break;
     }
 }
 
 void updatePacks(Game& g, u32 kDown, const touchPosition& t) {
     if (kDown & KEY_SELECT) { openSettings(g); return; }
-    if (kDown & KEY_B) { audio::play(Sfx::Select); goTo(g, Screen::Menu); return; }
+    if (kDown & KEY_B) { audio::play(Sfx::Back); goTo(g, Screen::Menu); return; }
     if (g.packs.empty()) return;
     if (kDown & KEY_DUP) g.packSel = g.packList.step(g.packSel, -1);
     if (kDown & KEY_DDOWN) g.packSel = g.packList.step(g.packSel, +1);
@@ -512,7 +535,7 @@ void updateLevels(Game& g, u32 kDown, const touchPosition& t) {
     if (kDown & KEY_DDOWN) sel = std::min(n - 1, sel + LV_COLS);
     if (kDown & KEY_L) sel = std::max(0, sel - LV_PER_PAGE);
     if (kDown & KEY_R) sel = std::min(n - 1, sel + LV_PER_PAGE);
-    if (kDown & KEY_B) { audio::play(Sfx::Select); goTo(g, Screen::Packs); return; }
+    if (kDown & KEY_B) { audio::play(Sfx::Back); goTo(g, Screen::Packs); return; }
 
     bool start = (kDown & KEY_A) != 0;
     if (kDown & KEY_TOUCH) {
@@ -528,7 +551,7 @@ void updateLevels(Game& g, u32 kDown, const touchPosition& t) {
 
 void updateTrialMenu(Game& g, u32 kDown, const touchPosition& t) {
     if (kDown & KEY_SELECT) { openSettings(g); return; }
-    if (kDown & KEY_B) { audio::play(Sfx::Select); goTo(g, Screen::Menu); return; }
+    if (kDown & KEY_B) { audio::play(Sfx::Back); goTo(g, Screen::Menu); return; }
     if (kDown & KEY_DUP) g.ttSel = g.ttList.step(g.ttSel, -1);
     if (kDown & KEY_DDOWN) g.ttSel = g.ttList.step(g.ttSel, +1);
     bool open = (kDown & KEY_A) != 0;
@@ -545,7 +568,7 @@ void updateTrialMenu(Game& g, u32 kDown, const touchPosition& t) {
 
 void updateDailyMenu(Game& g, u32 kDown, const touchPosition& t) {
     if (kDown & KEY_SELECT) { openSettings(g); return; }
-    if (kDown & KEY_B) { audio::play(Sfx::Select); goTo(g, Screen::Menu); return; }
+    if (kDown & KEY_B) { audio::play(Sfx::Back); goTo(g, Screen::Menu); return; }
     const int ymd = todayYmd(), n = dailyCount(ymd), y0 = dailyY0(n);
     g.dailySel = std::min(g.dailySel, n - 1);
     if (kDown & KEY_DLEFT) g.dailySel = std::max(0, g.dailySel - 1);
@@ -567,6 +590,25 @@ void updateDailyMenu(Game& g, u32 kDown, const touchPosition& t) {
     }
 }
 
+void updateWeeklyMenu(Game& g, u32 kDown, const touchPosition& t) {
+    if (kDown & KEY_SELECT) { openSettings(g); return; }
+    if (kDown & KEY_B) { audio::play(Sfx::Back); goTo(g, Screen::Menu); return; }
+    int& sel = g.weeklySel;
+    if (kDown & KEY_DLEFT) sel = std::max(0, sel - 1);
+    if (kDown & KEY_DRIGHT) sel = std::min(WEEKLY_COUNT - 1, sel + 1);
+    if (kDown & KEY_DUP) sel = std::max(0, sel - LV_COLS);
+    if (kDown & KEY_DDOWN) sel = std::min(WEEKLY_COUNT - 1, sel + LV_COLS);
+    bool open = (kDown & KEY_A) != 0;
+    if (kDown & KEY_TOUCH) {
+        const int col = (t.px - LV_X0) / LV_CELL_W, row = (t.py - LV_Y0) / LV_CELL_H;
+        if (t.px >= LV_X0 && t.py >= LV_Y0 && col < LV_COLS && row < LV_ROWS) { sel = row * LV_COLS + col; open = true; }
+    }
+    if (open && !g.save.weeklyDone(todayWeek(), sel)) {
+        audio::play(Sfx::Select);
+        startWeekly(g, sel);
+    }
+}
+
 void updatePlay(Game& g, u32 kDown, u32 kHeld, u32 kUp, const touchPosition& t) {
     const int n = g.mode == Mode::Free ? (int)curPack(g).levels.size() : 0;
 
@@ -585,12 +627,13 @@ void updatePlay(Game& g, u32 kDown, u32 kHeld, u32 kUp, const touchPosition& t) 
     if ((kDown & KEY_X) && g.mode != Mode::Trial) {  // in the time trial it does not reset.
         audio::play(Sfx::WinReset);
         if (g.mode == Mode::Free) startLevel(g, g.levelSel);
-        else startDaily(g, g.dailyIdx);
+        else if (g.mode == Mode::Daily) startDaily(g, g.dailyIdx);
+        else startWeekly(g, g.weeklyIdx);
         skipFade(g);
         return;
     }
     if (g.mode == Mode::Free) {
-        if ((kDown & KEY_L) && g.levelSel > 0) { audio::play(Sfx::Select); flipToLevel(g, g.levelSel - 1); return; }
+        if ((kDown & KEY_L) && g.levelSel > 0) { audio::play(Sfx::Back); flipToLevel(g, g.levelSel - 1); return; }
         if ((kDown & KEY_R) && g.levelSel + 1 < n) { audio::play(Sfx::Select); flipToLevel(g, g.levelSel + 1); return; }
     }
 
@@ -602,6 +645,8 @@ void updatePlay(Game& g, u32 kDown, u32 kHeld, u32 kUp, const touchPosition& t) 
                 else goTo(g, Screen::Levels);
             } else if (g.mode == Mode::Daily) {
                 goTo(g, Screen::Daily);
+            } else if (g.mode == Mode::Weekly) {
+                goTo(g, Screen::Weekly);
             } else {
                 startTrial(g, g.ttSizeIdx, g.ttDurIdx);
                 skipFade(g);
@@ -650,7 +695,7 @@ void changeSetting(Game& g, int row) {
 }
 
 void updateSettings(Game& g, u32 kDown, const touchPosition& t) {
-    if (kDown & KEY_B) { audio::play(Sfx::Select); goTo(g, g.settingsReturn); return; }
+    if (kDown & KEY_B) { audio::play(Sfx::Back); goTo(g, g.settingsReturn); return; }
     if (kDown & KEY_DUP) g.settingsSel = (g.settingsSel + SET_ROWS - 1) % SET_ROWS;
     if (kDown & KEY_DDOWN) g.settingsSel = (g.settingsSel + 1) % SET_ROWS;
     if (kDown & KEY_A) changeSetting(g, g.settingsSel);
@@ -676,7 +721,7 @@ void drawTopTitle(const char* title, bool backIcon) {
 void drawTopDaily(const Game& g) {
     drawTopTitle(tr(S::MenuDaily), true);
     const int ymd = todayYmd(), cur = g.save.streakCurrent(ymd), best = g.save.streakBest();
-    gfx::text(TOP_W / 2.f, 154, 12, COL_TEXT, CENTER, tr(cur == 1 ? S::DailyStreak1 : S::DailyStreak), cur);
+    gfx::text(TOP_W / 2.f, 154, 12, COL_YELLOW, CENTER, tr(cur == 1 ? S::DailyStreak1 : S::DailyStreak), cur);
     gfx::text(TOP_W / 2.f, 174, 12, COL_TEXT, CENTER, tr(best == 1 ? S::DailyBest1 : S::DailyBest), best);
     gfx::text(TOP_W / 2.f, 194, 12, COL_TEXT, CENTER, tr(S::DailyDays), g.save.daysPlayed());
 }
@@ -692,7 +737,7 @@ void drawTopMenu(const Game& g) {
 }
 
 void drawBottomMenu(const Game& g) {
-    const char* labels[MENU_COUNT] = {tr(S::MenuFreePlay), tr(S::MenuDaily), tr(S::MenuTimeTrial), tr(S::SetTitle)};
+    const char* labels[MENU_COUNT] = {tr(S::MenuFreePlay), tr(S::MenuDaily), tr(S::MenuWeekly), tr(S::MenuTimeTrial), tr(S::SetTitle)};
     const int t = (int)(osGetTime() - g.menuAppearStart);
     for (int i = 0; i < MENU_COUNT; ++i) {
         const float a = g.menuStagger ? anim::staggerAlpha(t, i) : 1.f;
@@ -707,8 +752,16 @@ void drawBottomMenu(const Game& g) {
         gfx::banner(214, MENU_Y[1] - 8.5f, 31, 17, gfx::withAlpha(rgb(255, 0, 0), a1));
         gfx::text(230, MENU_Y[1], 14, gfx::withAlpha(COL_TEXT, a1), CENTER, "%d", pending);
     }
+    // remaining weekly puzzles info
+    const int pendingW = g.save.weeklyRemaining(todayWeek());
     const float a2 = g.menuStagger ? anim::staggerAlpha(t, 2) : 1.f;
-    if (a2 > 0.f) gfx::stopwatch(230, MENU_Y[2] + 1, 9.f, gfx::withAlpha(COL_TEXT, a2), COL_BG);
+    if (pendingW > 0 && a2 > 0.f) {
+        const float bx = std::max(214.f, 30.f + gfx::textWidth(22, labels[2]) + 12.f);
+        gfx::banner(bx, MENU_Y[2] - 8.5f, 31, 17, gfx::withAlpha(rgb(40, 110, 255), a2));
+        gfx::text(bx + 16, MENU_Y[2], 14, gfx::withAlpha(COL_TEXT, a2), CENTER, "%d", pendingW);
+    }
+    const float a3 = g.menuStagger ? anim::staggerAlpha(t, 3) : 1.f;
+    if (a3 > 0.f) gfx::stopwatch(230, MENU_Y[3] + 1, 9.f, gfx::withAlpha(COL_TEXT, a3), COL_BG);
 }
 
 void drawBottomPacks(const Game& g) {
@@ -773,6 +826,25 @@ void drawBottomDaily(const Game& g) {
     }
 }
 
+void drawBottomWeekly(const Game& g) {
+    const int week = todayWeek();
+    for (int i = 0; i < WEEKLY_COUNT; ++i) {
+        const float x = (float)(LV_X0 + (i % LV_COLS) * LV_CELL_W), y = (float)(LV_Y0 + (i / LV_COLS) * LV_CELL_H);
+        const bool done = g.save.weeklyDone(week, i);
+        char label[16];
+        snprintf(label, sizeof label, "%d", i + 1);
+        drawLevelButton(x, y, sizeBorderColor(weeklySize(week, i)), i == g.weeklySel, done, done, label);
+    }
+}
+
+void drawTopWeekly(const Game& g) {
+    drawTopTitle(tr(S::MenuWeekly), true);
+    const int cur = g.save.weeklyStreakCurrent(todayWeek()), best = g.save.weeklyStreakBest();
+    gfx::text(TOP_W / 2.f, 154, 12, COL_YELLOW, CENTER, tr(cur == 1 ? S::WeeklyStreak1 : S::WeeklyStreak), cur);
+    gfx::text(TOP_W / 2.f, 174, 12, COL_TEXT, CENTER, tr(best == 1 ? S::WeeklyBest1 : S::WeeklyBest), best);
+    gfx::text(TOP_W / 2.f, 194, 12, COL_TEXT, CENTER, tr(S::WeeklyWeeks), g.save.weeksPlayed());
+}
+
 void drawTopLevels(const Game& g) {
     const Pack& p = curPack(g);
     const int n = (int)p.levels.size();
@@ -820,7 +892,7 @@ void drawTopPlay(const Game& g) {
     gfx::text(19, 38, 12, COL_DIM, CENTER, "B");
     char title[40];
     if (free) snprintf(title, sizeof title, tr(S::PlayLevel), g.levelSel + 1);
-    else snprintf(title, sizeof title, "%s", tr(trial ? S::MenuTimeTrial : S::DailyPlay));
+    else snprintf(title, sizeof title, "%s", tr(trial ? S::MenuTimeTrial : g.mode == Mode::Weekly ? S::WeeklyPlay : S::DailyPlay));
     gfx::text(40, 18, 23, COL_YELLOW, LEFT, "%s", title);
     gfx::text(40 + gfx::textWidth(23, title) + 8, 19, 17, COL_DIM, LEFT, "%dx%d", b.width(), b.height());
 
@@ -861,14 +933,15 @@ void drawTopPlay(const Game& g) {
         if (a > 0.f) {
             const u8 al = (u8)(a * 255.f);
             const u32 white = rgb(255, 255, 255, al);
-            const bool extra = trial || g.dailyEarnedHint;
+            const bool earned = g.dailyEarnedHint || g.weeklyEarnedHint;
+            const bool extra = trial || earned;
             gfx::star(TOP_W / 2.f, extra ? 78.f : 98.f, extra ? 32.f : 38.f, g.perfect ? white : rgb(90, 90, 90, al), 0.5f);
             gfx::text(TOP_W / 2.f, extra ? 130.f : 158.f, 24, white, CENTER, "%s", tr(trial ? S::TtTimesUp : S::WinTitle));
             if (trial) {
                 gfx::text(TOP_W / 2.f, 158.f, 18, white, CENTER, tr(S::TtResult), g.ttSolved);
                 if (g.ttNewRecord) gfx::text(TOP_W / 2.f, 178.f, 15, rgb(255, 238, 0, al), CENTER, "%s", tr(S::TtRecord));
-            } else if (g.dailyEarnedHint) {
-                gfx::text(TOP_W / 2.f, 160.f, 18, rgb(240, 240, 0, al), CENTER, "%s", tr(S::DailyEarned));
+            } else if (earned) {
+                gfx::text(TOP_W / 2.f, 160.f, 18, rgb(240, 240, 0, al), CENTER, "%s", tr(g.weeklyEarnedHint ? S::WeeklyEarned : S::DailyEarned));
             }
         }
     }
@@ -976,6 +1049,7 @@ void drawTop(const Game& g) {
         case Screen::Settings: drawTopTitle(tr(S::SetTitle), true); break;
         case Screen::TimeTrial: drawTopTitle(tr(S::MenuTimeTrial), true); break;
         case Screen::Daily: drawTopDaily(g); break;
+        case Screen::Weekly: drawTopWeekly(g); break;
     }
 }
 
@@ -988,6 +1062,7 @@ void drawBottom(const Game& g) {
         case Screen::Settings: drawBottomSettings(g); break;
         case Screen::TimeTrial: drawBottomTrialMenu(g); break;
         case Screen::Daily: drawBottomDaily(g); break;
+        case Screen::Weekly: drawBottomWeekly(g); break;
     }
 }
 
@@ -1007,6 +1082,7 @@ void stepGame(Game& g, u32 kDown, u32 kHeld, u32 kUp, const touchPosition& touch
         case Screen::Settings: updateSettings(g, kDown, touch); break;
         case Screen::TimeTrial: updateTrialMenu(g, kDown, touch); break;
         case Screen::Daily: updateDailyMenu(g, kDown, touch); break;
+        case Screen::Weekly: updateWeeklyMenu(g, kDown, touch); break;
     }
 }
 

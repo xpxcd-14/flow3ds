@@ -27,7 +27,7 @@ bool g_ready = false;
 bool g_enabled = true;
 AudioInfo g_info;
 
-const char* const FILE_NAMES[(int)Sfx::Count] = {"select", "pop1", "pop2", "pop3", "pop4", "winrst"};
+const char* const FILE_NAMES[(int)Sfx::Count] = {"select", "pop1", "pop2", "pop3", "pop4", "winrst", "backmnu"};
 
 void configureChannel(int ch, const Sound& s) {
     ndspChnReset(ch);
