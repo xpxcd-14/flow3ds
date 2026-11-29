@@ -23,13 +23,13 @@ APP_AUTHOR      := Homebrew
 MAKEROM    ?= makerom
 BANNERTOOL ?= bannertool
 
-BANNER_CGFX := $(TOPDIR)/banner_optimized.cgfx
-BANNER_WAV  := $(TOPDIR)/banner.wav
+BANNER_CGFX := $(TOPDIR)/resources/banner_optimized.cgfx
+BANNER_WAV  := $(TOPDIR)/resources/banner.wav
 BANNER_BNR  := $(TOPDIR)/$(BUILD)/banner.bnr
 
 CIA_SMDH := $(TOPDIR)/$(BUILD)/flowfree3ds.smdh
 
-RSF := $(TOPDIR)/flowfree3ds.rsf
+RSF := $(TOPDIR)/resources/flowfree3ds.rsf
 
 ARCH     := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 CFLAGS   := -g -Wall -O2 -mword-relocations -ffunction-sections $(ARCH)
@@ -62,7 +62,7 @@ export INCLUDE  := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
                    -I$(CURDIR)/$(BUILD)
 export LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
 
-export APP_ICON := $(TOPDIR)/icon.png
+export APP_ICON := $(TOPDIR)/resources/icon.png
 export _3DSXDEPS := $(OUTPUT).smdh
 export _3DSXFLAGS += --smdh=$(OUTPUT).smdh
 ifneq ($(ROMFS),)
