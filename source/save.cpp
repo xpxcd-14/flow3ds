@@ -1,7 +1,20 @@
 #include "save.h"
 #include "gen.h"
+#include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <string>
+
+namespace {
+void addf(std::string& out, const char* fmt, ...) {
+    char buf[256];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(buf, sizeof buf, fmt, ap);
+    va_end(ap);
+    out += buf;
+}
+}  // namespace
 
 void SaveData::load(const char* path) {
     data_.clear();
@@ -87,22 +100,23 @@ void SaveData::load(const char* path) {
 }
 
 bool SaveData::save(const char* path) const {
-    FILE* f = fopen(path, "w");
-    if (!f) return false;
-    fprintf(f, "FFSAVE 2\n@hints %u\n@bonus %u\n@daily %d %d\n", (unsigned)hintsUsed_, (unsigned)bonusHints_,
-            dailyDate_, dailyMask_);
-    fprintf(f, "@streak %d %d %d %d\n", streakLast_, streak_, streakBest_, daysPlayed_);
-    fprintf(f, "@weekly %d %u\n@wstreak %d %d %d %d\n", weeklyWeek_, weeklyMask_, wStreakLast_, wStreak_, wStreakBest_, weeksPlayed_);
-    for (const auto& kv : tt_) fprintf(f, "@tt %d %d %d\n", kv.first / 10000, kv.first % 10000, kv.second);
+    std::string out;
+    out.reserve(64 * 1024);
+    addf(out, "FFSAVE 2\n@hints %u\n@bonus %u\n@daily %d %d\n", (unsigned)hintsUsed_, (unsigned)bonusHints_, dailyDate_, dailyMask_);
+    addf(out, "@streak %d %d %d %d\n", streakLast_, streak_, streakBest_, daysPlayed_);
+    addf(out, "@weekly %d %u\n@wstreak %d %d %d %d\n", weeklyWeek_, weeklyMask_, wStreakLast_, wStreak_, wStreakBest_, weeksPlayed_);
+    for (const auto& kv : tt_) addf(out, "@tt %d %d %d\n", kv.first / 10000, kv.first % 10000, kv.second);
     for (const auto& kv : data_)
         for (size_t i = 0; i < kv.second.size(); ++i) {
             const LevelRecord& r = kv.second[i];
             if (!r.completed) continue;
-            fprintf(f, "%s %d %d %d %u %u\n", kv.first.c_str(), (int)i, 1, r.perfect ? 1 : 0,
-                    (unsigned)r.bestMoves, (unsigned)r.bestMs);
+            addf(out, "%s %d %d %d %u %u\n", kv.first.c_str(), (int)i, 1, r.perfect ? 1 : 0, (unsigned)r.bestMoves, (unsigned)r.bestMs);
         }
+    FILE* f = fopen(path, "w");
+    if (!f) return false;
+    const bool ok = fwrite(out.data(), 1, out.size(), f) == out.size();
     fclose(f);
-    return true;
+    return ok;
 }
 
 LevelRecord SaveData::get(const std::string& pack, int level) const {
