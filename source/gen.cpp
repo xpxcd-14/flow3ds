@@ -179,7 +179,7 @@ int dailyCount(int ymd) {
 
 int dailySize(int ymd, int idx) {
     Rng r(dailySeed(ymd, idx) ^ 0xA5A5A5A5ull);
-    return 5 + r.range(4);  // 5, 6, 7 or 8
+    return 5 + r.range(5);  // 5, 6, ... 7, 8 OR 9
 }
 
 LevelDef dailyLevel(int ymd, int idx) {
