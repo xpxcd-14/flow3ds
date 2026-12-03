@@ -269,15 +269,13 @@ bool pickCell(const Layout& l, const Board& b, int tx, int ty, int& cx, int& cy)
     return cx < b.width() && cy < b.height();
 }
 
-u32 gridColorForSize(int size) {
-    static const u32 COLORS[5] = {
-        rgb(102, 62, 62),   // 5x5
-        rgb(66, 102, 62),   // 6x6
-        rgb(62, 75, 102),   // 7x7
-        rgb(102, 99, 62),   // 8x8
-        rgb(102, 81, 62),   // 9x9
-    };
-    return COLORS[(((size - 5) % 5) + 5) % 5];
+const u32 GRID_GREEN = rgb(66, 102, 62);
+u32 g_gridColor = GRID_GREEN;
+
+u32 gridColorForPack(const Pack& p) {
+    if (p.b > p.r && p.b > p.g) return rgb(62, 75, 102);
+    if (p.r > p.g && p.r > p.b) return rgb(102, 62, 62);
+    return GRID_GREEN;
 }
 
 u32 labelTextColor(u32 c) {
@@ -288,7 +286,7 @@ u32 labelTextColor(u32 c) {
 void drawBoard(const Board& b, const Layout& L) {
     const int w = b.width(), h = b.height(), cs = L.cell;
     const float bw = (float)(cs * w), bh = (float)(cs * h);
-    const u32 gridCol = gridColorForSize(w);
+    const u32 gridCol = g_gridColor;
 
     gfx::rect((float)L.ox, (float)L.oy, Z, bw, bh, rgb(0, 0, 0, 150));  // translucent: the lines in the background are visible
 
@@ -1027,7 +1025,8 @@ void hudThird(const Game& g, char* out, size_t n) {
 void drawBottomPlay(const Game& g) {
     char third[48];
     hudThird(g, third, sizeof third);
-
+    g_gridColor = g.mode == Mode::Free ? gridColorForPack(curPack(g)) : GRID_GREEN;
+    
     if (g.flipping) {
         const int t = (int)(osGetTime() - g.flipStart);
         C2D_ViewReset();
