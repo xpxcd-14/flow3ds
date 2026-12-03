@@ -50,7 +50,8 @@
     X(SetTitle, "settings", "opciones")                                                                \
     X(SetSound, "Sound", "Sonido")                                                                     \
     X(SetLanguage, "Language", "Idioma")                                                               \
-    X(SetColors, "Colors", "Colores")                                                                  \
+    X(SetColors, "Theme", "Tema")                                                                      \
+    X(SetLabels, "Color labels", "Etiquetas de color")                                                 \
     X(SetBackground, "Anim. BG", "Fondo anim.")                                                                  \
     X(SetOn, "On", "Sí")                                                                               \
     X(SetOff, "Off", "No")                                                                             \

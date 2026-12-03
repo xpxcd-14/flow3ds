@@ -70,7 +70,7 @@ inline int dailyY0(int n) { return (240 - ((dailyRows(n) - 1) * LV_CELL_H + LV_B
 constexpr int HUD_H = 20;
 
 // options
-constexpr int SET_ROWS = 4, SET_Y0 = 44, SET_ROW_H = 40;
+constexpr int SET_ROWS = 5, SET_Y0 = 30, SET_ROW_H = 38;
 
 const u32 COL_BG = rgb(0, 0, 0);
 const u32 COL_TEXT = rgb(255, 255, 255);
@@ -87,6 +87,7 @@ const u32 COL_BLUE = rgb(40, 110, 255);
 
 // title letters colors
 u32 TITLE_CYCLE[5] = {rgb(255, 0, 0), rgb(0, 128, 0), rgb(0, 0, 255), rgb(238, 238, 0), rgb(255, 127, 0)};
+bool g_colorLabels = false;
 
 const u32 SIZE_COLORS[5] = {rgb(255, 0, 0), rgb(0, 128, 0), rgb(0, 0, 255), rgb(238, 238, 0), rgb(255, 127, 0)};
 
@@ -180,6 +181,7 @@ void applySettings(const Game& g) {
     setLanguage((Lang)g.settings.language);
     gfx::setPalette(g.settings.palette);
     for (int i = 0; i < 5; ++i) TITLE_CYCLE[i] = gfx::flowColor(i);
+    g_colorLabels = g.settings.labels;
 }
 
 // fade in
@@ -278,6 +280,11 @@ u32 gridColorForSize(int size) {
     return COLORS[(((size - 5) % 5) + 5) % 5];
 }
 
+u32 labelTextColor(u32 c) {
+    const int lum = (299 * (int)(c & 0xFF) + 587 * (int)((c >> 8) & 0xFF) + 114 * (int)((c >> 16) & 0xFF)) / 1000;
+    return lum > 140 ? rgb(0, 0, 0) : rgb(255, 255, 255);
+}
+
 void drawBoard(const Board& b, const Layout& L) {
     const int w = b.width(), h = b.height(), cs = L.cell;
     const float bw = (float)(cs * w), bh = (float)(cs * h);
@@ -328,10 +335,12 @@ void drawBoard(const Board& b, const Layout& L) {
     // color dots
     for (int c = 0; c < b.numFlows(); ++c) {
         const FlowDef& d = b.flowDef(c);
+        const u32 dotCol = gfx::flowColor(c);
         for (const Point& e : {d.a, d.b}) {
             float fx, fy;
             center(e, fx, fy);
-            gfx::circle(fx, fy, Z, cs * 0.34f, gfx::flowColor(c));
+            gfx::circle(fx, fy, Z, cs * 0.34f, dotCol);
+            if (g_colorLabels) gfx::text(fx, fy, cs * 0.58f, labelTextColor(dotCol), CENTER, "%c", 'A' + c);
         }
     }
 
@@ -700,7 +709,8 @@ void changeSetting(Game& g, int row) {
             break;
         case 1: g.settings.language = (g.settings.language + 1) % LANGUAGE_COUNT; break;
         case 2: g.settings.palette = (g.settings.palette + 1) % PALETTE_COUNT; break;
-        case 3: g.settings.bg = !g.settings.bg; break;
+        case 3: g.settings.labels = !g.settings.labels; break;
+        case 4: g.settings.bg = !g.settings.bg; break;
     }
     applySettings(g);
     saveSettings(g);
@@ -1044,7 +1054,7 @@ void drawBottomPlay(const Game& g) {
 void drawBottomSettings(const Game& g) {
     const AudioInfo& a = audio::info();
     const bool soundOk = a.status == AudioStatus::Ok;
-    const char* labels[SET_ROWS] = {tr(S::SetSound), tr(S::SetLanguage), tr(S::SetColors), tr(S::SetBackground)};
+    const char* labels[SET_ROWS] = {tr(S::SetSound), tr(S::SetLanguage), tr(S::SetColors), tr(S::SetLabels), tr(S::SetBackground)};
     const char* values[SET_ROWS];
     values[0] = !soundOk ? tr(S::SetUnavailable) : g.settings.sound ? tr(S::SetOn) : tr(S::SetOff);
     values[1] = g.settings.language == 0 ? "English" : "Español";
@@ -1054,7 +1064,8 @@ void drawBottomSettings(const Game& g) {
         S::SetPalette8, S::SetPalette9
     };
     values[2] = tr(kPaletteKeys[g.settings.palette]);
-    values[3] = g.settings.bg ? tr(S::SetOn) : tr(S::SetOff);
+    values[3] = g.settings.labels ? tr(S::SetOn) : tr(S::SetOff);
+    values[4] = g.settings.bg ? tr(S::SetOn) : tr(S::SetOff);
 
     for (int i = 0; i < SET_ROWS; ++i) {
         const float y = (float)(SET_Y0 + i * SET_ROW_H);
@@ -1064,7 +1075,7 @@ void drawBottomSettings(const Game& g) {
     }
 
     // no audio warning
-    const float wy = SET_Y0 + SET_ROWS * SET_ROW_H + 14.f;
+    const float wy = SET_Y0 + SET_ROWS * SET_ROW_H + 12.f;
     if (a.status == AudioStatus::NoFirmware) gfx::text(BOT_W / 2.f, wy, 14, COL_WARN, CENTER, "%s", tr(S::SndNoFirm));
     else if (a.status == AudioStatus::InitFailed) gfx::text(BOT_W / 2.f, wy, 14, COL_WARN, CENTER, tr(S::SndFail), a.result);
     else if (a.status == AudioStatus::Ok && a.loaded < a.total)

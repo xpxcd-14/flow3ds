@@ -5,6 +5,7 @@ struct Settings {
     int language = 0;  
     int palette = 0;   
     bool bg = true;
+    bool labels = false;
     
     void load(const char* path);
     bool save(const char* path) const;
