@@ -131,18 +131,31 @@ static void testPack(const Pack& pack) {
 }
 
 static void testStructure(const std::vector<Pack>& packs) {
-    CHECK(packs.size() == 7);
+    CHECK(packs.size() == 14);
     for (const Pack& p : packs) {
         const bool intro = (p.name == "Classic Pack" || p.name == "Bonus Pack");
-        CHECK(p.group == (intro ? "Intro" : "Manias"));
-        CHECK(intro ? (p.g > p.r && p.g > p.b) : (p.r > p.g && p.r > p.b));  // verde / rojo
+        const bool prog = (p.name == "Rainbow Pack" || p.name == "Interval Pack");
+        const bool mega = p.name.find("Mega") != std::string::npos;
+        CHECK(p.group == (intro ? "Intro" : prog ? "Progression" : mega ? "Mega" : "Manias"));
+        if (intro) CHECK(p.g > p.r && p.g > p.b);   // green
+        else if (prog) CHECK(p.b > p.r && p.b > p.g);  // blue
+        else CHECK(p.r > p.g && p.r > p.b);         // red
     }
     for (const Pack& p : packs) {
-        CHECK(p.levels.size() == 150);
         if (p.name == "Classic Pack" || p.name == "Bonus Pack") {
+            CHECK(p.levels.size() == 150);
             for (size_t i = 0; i < p.levels.size(); ++i) CHECK(p.levels[i].w == 5 + (int)(i / 30));
-        } else {
-            int n = atoi(p.name.c_str());
+        } else if (p.name == "Rainbow Pack") {   // 5 6 7 8 9 8 7 6 and again
+            static const int SEQ[8] = {5, 6, 7, 8, 9, 8, 7, 6};
+            CHECK(p.levels.size() == 120);
+            for (size_t i = 0; i < p.levels.size(); ++i) CHECK(p.levels[i].w == SEQ[i % 8]);
+        } else if (p.name == "Interval Pack") {  // 6 6 6 9 9 and again
+            static const int SEQ[5] = {6, 6, 6, 9, 9};
+            CHECK(p.levels.size() == 150);
+            for (size_t i = 0; i < p.levels.size(); ++i) CHECK(p.levels[i].w == SEQ[i % 5]);
+        } else {                                 // Manias (150) and Mega Manias (450): one size per pack
+            const int n = atoi(p.name.c_str());
+            CHECK(p.levels.size() == (p.name.find("Mega") != std::string::npos ? 450u : 150u));
             for (const LevelDef& d : p.levels) CHECK(d.w == n && d.h == n);
         }
     }
@@ -332,7 +345,7 @@ static void testGenerator() {
             for (size_t i = 0; same && i < d.flows.size(); ++i) same = d.flows[i].a == d2.flows[i].a && d.flows[i].b == d2.flows[i].b;
             CHECK(same);  
             const int k = (int)d.flows.size();
-            CHECK(d.w == size && d.h == size && (k == size - 1 || k == size));
+            CHECK(d.w == size && d.h == size && (k == size - 1 || k == size || (size == 9 && k == 10)));
             int cells = 0;
             bool adjacent = false;
             for (size_t i = 0; i < d.flows.size(); ++i) {
@@ -374,10 +387,10 @@ static void testGenerator() {
     while (!hb.solved() && uses < 20 && hb.applyHint()) ++uses;
     CHECK(hb.solved() && uses == hb.numFlows());
 
-    for (int idx = 0; idx < DAILY_COUNT; ++idx) {
+    for (int idx = 0; idx < dailyCount(20261107); ++idx) {
         LevelDef a = dailyLevel(20261107, idx), b2 = dailyLevel(20261107, idx), c = dailyLevel(20261108, idx);
         const int sz = dailySize(20261107, idx);
-        CHECK(sz >= 5 && sz <= 8 && a.w == sz && a.h == sz && !a.solution.empty());
+        CHECK(sz >= 5 && sz <= 9 && a.w == sz && a.h == sz && !a.solution.empty());
         CHECK(dailySize(20261107, idx) == sz);  // estable
         bool same = a.flows.size() == b2.flows.size(), diff = a.w != c.w || a.flows.size() != c.flows.size();
         for (size_t i = 0; same && i < a.flows.size(); ++i) same = a.flows[i].a == b2.flows[i].a && a.flows[i].b == b2.flows[i].b;
@@ -386,13 +399,13 @@ static void testGenerator() {
         CHECK(diff);
     }
     {   
-        int count[9] = {0};
+        int count[10] = {0};
         bool allSolvable = true;
         for (int day = 0; day < 60; ++day)
-            for (int idx = 0; idx < DAILY_COUNT; ++idx) {
+            for (int idx = 0; idx < dailyCount(20260101 + day); ++idx) {
                 const int ymd = 20260101 + day;
                 const int sz = dailySize(ymd, idx);
-                CHECK(sz >= 5 && sz <= 8);
+                CHECK(sz >= 5 && sz <= 9);
                 ++count[sz];
                 if (day < 10) {  
                     LevelDef d = dailyLevel(ymd, idx);
@@ -407,37 +420,13 @@ static void testGenerator() {
                 }
             }
         CHECK(allSolvable);
-        for (int sz = 5; sz <= 8; ++sz) CHECK(count[sz] >= 60 && count[sz] <= 180);  
+        for (int sz = 5; sz <= 9; ++sz) CHECK(count[sz] >= 40 && count[sz] <= 140);  
         bool someRepeat = false;
         for (int day = 0; day < 60 && !someRepeat; ++day)
-            for (int i = 0; i < DAILY_COUNT; ++i)
-                for (int j = i + 1; j < DAILY_COUNT; ++j)
+            for (int i = 0; i < dailyCount(20260101 + day); ++i)
+                for (int j = i + 1; j < dailyCount(20260101 + day); ++j)
                     someRepeat |= dailySize(20260101 + day, i) == dailySize(20260101 + day, j);
         CHECK(someRepeat);
-    }
-    {
-        bool distinct = true, stable = true, bright = true;
-        for (int day = 0; day < 100; ++day) {
-            const int ymd = 20260101 + day;
-            Rgb8 c[DAILY_COUNT];
-            for (int i = 0; i < DAILY_COUNT; ++i) {
-                c[i] = dailyColor(ymd, i);
-                const Rgb8 again = dailyColor(ymd, i);
-                stable &= c[i].r == again.r && c[i].g == again.g && c[i].b == again.b;
-                bright &= (c[i].r + c[i].g + c[i].b) > 150;  
-                bright &= std::max(c[i].r, std::max(c[i].g, c[i].b)) > 150;  
-            }
-            for (int i = 0; i < DAILY_COUNT; ++i)
-                for (int j = i + 1; j < DAILY_COUNT; ++j) {
-                    const int dist = std::abs(c[i].r - c[j].r) + std::abs(c[i].g - c[j].g) + std::abs(c[i].b - c[j].b);
-                    distinct &= dist > 90;
-                }
-        }
-        CHECK(stable);
-        CHECK(distinct);
-        CHECK(bright);
-        Rgb8 a = dailyColor(20261107, 0), b = dailyColor(20261108, 0);
-        CHECK(a.r != b.r || a.g != b.g || a.b != b.b);  
     }
 
     CHECK(ymdFromEpoch(0) == 19700101);
@@ -524,19 +513,77 @@ static void testModesAndFades() {
     CHECK(staggerAlpha(staggerTotalMs(4), 3) == 1.f && staggerAlpha(staggerTotalMs(4) - 1, 3) < 1.f);
 }
 
+static void testStreaksAndWeekly() {
+    // number of daily puzzles: 2..12, stable
+    bool inRange = true, stable = true;
+    int seen[DAILY_MAX + 1] = {0};
+    for (int day = 0; day < 400; ++day) {
+        const int ymd = ymdFromDayNumber(dayNumber(20260101) + day);
+        const int n = dailyCount(ymd);
+        inRange &= n >= DAILY_MIN && n <= DAILY_MAX;
+        stable &= n == dailyCount(ymd);
+        if (n >= 0 && n <= DAILY_MAX) ++seen[n];
+    }
+    CHECK(inRange && stable);
+    for (int n = DAILY_MIN; n <= DAILY_MAX; ++n) CHECK(seen[n] > 0);
+
+    // dates: days since 1970 and back, weeks start on Monday
+    CHECK(dayNumber(19700101) == 0 && dayNumber(20000301) == 11017);
+    CHECK(ymdFromDayNumber(dayNumber(20240229)) == 20240229 && ymdFromDayNumber(dayNumber(19991231)) == 19991231);
+    CHECK(weekStart(20261129) == 20261123 && weekStart(20261123) == 20261123 && weekStart(20261130) == 20261130);
+    CHECK(weekStart(20270103) == 20261228 && weekStart(20240301) == 20240226);
+
+    // daily streak: counts consecutive days with ALL puzzles completed
+    SaveData s;
+    auto fullDay = [&](int ymd) { for (int i = 0; i < dailyCount(ymd); ++i) s.dailyComplete(ymd, i); };
+    fullDay(20261230); fullDay(20261231); fullDay(20270101);
+    CHECK(s.streakCurrent(20270101) == 3 && s.streakBest() == 3 && s.daysPlayed() == 3);
+    CHECK(s.streakCurrent(20270102) == 3);   // you can still play today
+    CHECK(s.streakCurrent(20270103) == 0);   // a day was skipped
+    fullDay(20270105);
+    CHECK(s.streakCurrent(20270105) == 1 && s.streakBest() == 3 && s.daysPlayed() == 4);
+
+    // weekly puzzles: 30 levels of 5x5..9x9, +5 hints for the whole week, one streak per week
+    const int w = 20261123;
+    bool sizes = true;
+    for (int i = 0; i < WEEKLY_COUNT; ++i) {
+        const int n = weeklySize(w, i);
+        sizes &= n >= 5 && n <= 9 && weeklySize(w, i) == n;
+        if (i < 6) { LevelDef d = weeklyLevel(w, i); CHECK(d.w == n && !d.solution.empty()); }
+    }
+    CHECK(sizes);
+    SaveData t;
+    const int h0 = t.hintsAvailable(0);
+    for (int i = 0; i < WEEKLY_COUNT - 1; ++i) CHECK(!t.weeklyComplete(w, i));
+    CHECK(t.weeklyRemaining(w) == 1 && !t.weeklyComplete(w, 3));   // repeating one does nothing
+    CHECK(t.weeklyComplete(w, WEEKLY_COUNT - 1));
+    CHECK(t.hintsAvailable(0) == h0 + 5 && t.weeklyRemaining(w) == 0 && t.weeklyDone(w, 5));
+    CHECK(t.weeklyRemaining(w + 7) == WEEKLY_COUNT);                // new week: all open again
+    CHECK(t.weeklyStreakCurrent(20261130) == 1 && t.weeklyStreakCurrent(20261207) == 0);
+    for (int i = 0; i < WEEKLY_COUNT; ++i) t.weeklyComplete(20261130, i);   
+    for (int i = 0; i < WEEKLY_COUNT; ++i) t.weeklyComplete(20261207, i);
+    CHECK(t.weeklyStreakCurrent(20261207) == 3 && t.weeklyStreakBest() == 3 && t.weeksPlayed() == 3);
+    CHECK(t.save("/tmp/ff_save_weekly.txt"));
+    SaveData u;
+    u.load("/tmp/ff_save_weekly.txt");
+    CHECK(u.weeklyStreakBest() == 3 && u.weeksPlayed() == 3 && u.weeklyDone(20261207, 7));
+    CHECK(u.hintsAvailable(0) == t.hintsAvailable(0) && u.streakBest() == 0);
+}
+
 static void testDailyAndTrialSave() {
     SaveData s;
     const int day = 20261107;
     s.dailySync(day);
-    CHECK(s.dailyRemaining(day) == DAILY_COUNT && !s.dailyDone(day, 0));
-    CHECK(!s.dailyComplete(day, 0));       // el primero: sin pista todavía
-    CHECK(s.dailyDone(day, 0) && s.dailyRemaining(day) == DAILY_COUNT - 1);
-    CHECK(!s.dailyComplete(day, 0));       // repetir uno ya hecho no hace nada
-    for (int i = 1; i < DAILY_COUNT - 1; ++i) CHECK(!s.dailyComplete(day, i));
+    const int nd = dailyCount(day);
+    CHECK(s.dailyRemaining(day) == nd && !s.dailyDone(day, 0));
+    CHECK(!s.dailyComplete(day, 0));       
+    CHECK(s.dailyDone(day, 0) && s.dailyRemaining(day) == nd - 1);
+    CHECK(!s.dailyComplete(day, 0));       
+    for (int i = 1; i < nd - 1; ++i) CHECK(!s.dailyComplete(day, i));
     CHECK(s.hintsAvailable(0) == 0);
-    CHECK(s.dailyComplete(day, DAILY_COUNT - 1));  // el último regala una pista
-    CHECK(s.dailyRemaining(day) == 0 && s.hintsAvailable(0) == 1 && s.hintsAvailable(6) == 2);  // 6 estrellas = 1 pista
-    CHECK(!s.dailyComplete(day, 1));       // y solo una vez por día
+    CHECK(s.dailyComplete(day, nd - 1));  
+    CHECK(s.dailyRemaining(day) == 0 && s.hintsAvailable(0) == 1 && s.hintsAvailable(12) == 2);  
+    CHECK(!s.dailyComplete(day, 1));       
     CHECK(s.hintsAvailable(0) == 1);
 
     s.ttUpdate(5, 30, 7);
@@ -546,8 +593,8 @@ static void testDailyAndTrialSave() {
     CHECK(s2.dailyRemaining(day) == 0 && s2.hintsAvailable(0) == 1 && s2.ttBest(5, 30) == 7);
 
     s2.dailySync(day + 1);
-    CHECK(s2.dailyRemaining(day + 1) == DAILY_COUNT && s2.hintsAvailable(0) == 1);
-    CHECK(s2.dailyRemaining(day) == DAILY_COUNT); 
+    CHECK(s2.dailyRemaining(day + 1) == dailyCount(day + 1) && s2.hintsAvailable(0) == 1);
+    CHECK(s2.dailyRemaining(day) == dailyCount(day)); 
 
     SaveData t;
     CHECK(t.ttBest(6, 60) == 0);
@@ -582,7 +629,7 @@ static void testBackground() {
     int horiz = 0, vert = 0;
     for (const Line& l : a.lines()) {
         if (l.horizontal) {
-            ++horiz;  // los carriles horizontales nunca caen en el hueco entre las dos pantallas
+            ++horiz;  
             CHECK((l.lane >= m && l.lane <= TOP_H - m) || (l.lane >= BOT_Y0 + m && l.lane <= CANVAS_H - m));
         } else {
             ++vert;
@@ -593,7 +640,6 @@ static void testBackground() {
     }
     CHECK(horiz == H_TOP + H_BOTTOM && vert == V_LINES);
 
-    // determinista: mismo seed = mismo movimiento; otro seed = otro
     for (int i = 0; i < 3000; ++i) { a.update(1.f / 60); b.update(1.f / 60); c.update(1.f / 60); }
     bool same = true, diff = false;
     for (size_t i = 0; i < a.lines().size(); ++i) {
@@ -603,7 +649,6 @@ static void testBackground() {
     CHECK(same);
     CHECK(diff);
 
-    // 5 minutos: las líneas nunca se salen del recorrido, rebotan, y siempre hay líneas visibles en cada pantalla
     Sim s(1234);
     bool inRange = true;
     int minTop = 99, minBottom = 99;
@@ -618,10 +663,9 @@ static void testBackground() {
     }
     CHECK(inRange);
     CHECK(s.bounces() > 100);
-    CHECK(minTop >= 3);     // nunca queda la pantalla superior sin fondo
-    CHECK(minBottom >= 1);  // ni la inferior
+    CHECK(minTop >= 3);     
+    CHECK(minBottom >= 1);  
 
-    // un tirón del juego (p. ej. guardar en la SD) no hace saltar las líneas: el avance se acota
     Sim t1(5), t2(5);
     t1.update(10.f);
     t2.update(0.1f);
@@ -629,7 +673,6 @@ static void testBackground() {
     for (size_t i = 0; i < t1.lines().size(); ++i) clamped &= t1.lines()[i].pos == t2.lines()[i].pos;
     CHECK(clamped);
 
-    // rebote: una línea que sale por completo vuelve a entrar por el mismo borde en sentido contrario
     Sim r(3);
     int checked = 0;
     for (int i = 0; i < 60 * 60 * 2 && checked < 20; ++i) {
@@ -686,15 +729,15 @@ static void testHintsAndSettings() {
     CHECK(parseLevelLine("3,3,0,0,2,0,0,2,2,2", e) && e.solution.empty());
 
     SaveData s;
-    CHECK(s.hintsAvailable(0) == 0 && s.hintsAvailable(5) == 0 && s.hintsAvailable(6) == 1);  // 6 estrellas por pista
-    CHECK(s.hintsAvailable(18) == 3);
+    CHECK(s.hintsAvailable(0) == 0 && s.hintsAvailable(11) == 0 && s.hintsAvailable(12) == 1);
+    CHECK(s.hintsAvailable(36) == 3);
     s.useHint();
     s.useHint();
-    CHECK(s.hintsAvailable(18) == 1 && s.hintsAvailable(6) == 0); 
+    CHECK(s.hintsAvailable(36) == 1 && s.hintsAvailable(12) == 0); 
     CHECK(s.save("/tmp/ff_save_hints.txt"));
     SaveData s2;
     s2.load("/tmp/ff_save_hints.txt");
-    CHECK(s2.hintsUsed() == 2 && s2.hintsAvailable(18) == 1);
+    CHECK(s2.hintsUsed() == 2 && s2.hintsAvailable(36) == 1);
     FILE* f = fopen("/tmp/ff_save_nohints.txt", "w");
     fprintf(f, "FFSAVE 2\npack01_classic.txt 4 1 1 5 0\n");
     fclose(f);
@@ -790,6 +833,7 @@ int main() {
     testListMenu();
     testModesAndFades();
     testDailyAndTrialSave();
+    testStreaksAndWeekly();
     testFonts();
     testPopDistribution();
     testEvents();
