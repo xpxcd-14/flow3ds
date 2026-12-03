@@ -32,6 +32,8 @@
     X(WeeklyBest, "Longest streak: %d weeks", "Racha más larga: %d semanas")                           \
     X(WeeklyBest1, "Longest streak: %d week", "Racha más larga: %d semana")                            \
     X(WeeklyWeeks, "Weeks played: %d", "Semanas jugadas: %d")                                          \
+    X(WeeklyDaysLeft, "days remaining:", "días restantes:")                                            \
+    X(WeeklyDayLeft, "day remaining:", "día restante:")                                                \
     X(LvPage, "page %d/%d  -  %dx%d", "página %d/%d  -  %dx%d")                                        \
     X(LvTotals, "completed %d/%d    stars %d/%d", "completados %d/%d    estrellas %d/%d")             \
     X(LvName, "level %d", "nivel %d")                                                                  \

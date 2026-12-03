@@ -843,12 +843,23 @@ void drawBottomWeekly(const Game& g) {
     }
 }
 
+int weeklyDaysRemaining() {
+    const int today = todayYmd();
+    return 7 - (dayNumber(today) - dayNumber(weekStart(today)));
+}
+
 void drawTopWeekly(const Game& g) {
     drawTopTitle(tr(S::MenuWeekly), true);
     const int cur = g.save.weeklyStreakCurrent(todayWeek()), best = g.save.weeklyStreakBest();
     gfx::text(TOP_W / 2.f, 154, 12, COL_YELLOW, CENTER, tr(cur == 1 ? S::WeeklyStreak1 : S::WeeklyStreak), cur);
     gfx::text(TOP_W / 2.f, 174, 12, COL_TEXT, CENTER, tr(best == 1 ? S::WeeklyBest1 : S::WeeklyBest), best);
     gfx::text(TOP_W / 2.f, 194, 12, COL_TEXT, CENTER, tr(S::WeeklyWeeks), g.save.weeksPlayed());
+    const int left = weeklyDaysRemaining();
+    char num[16];
+    snprintf(num, sizeof num, "%d", left);
+    const float xr = TOP_W - 10.f;
+    gfx::text(xr, 14, 14, COL_YELLOW, RIGHT, "%s", num);
+    gfx::text(xr - gfx::textWidth(14, num) - 6.f, 14, 14, COL_TEXT, RIGHT, "%s", tr(left == 1 ? S::WeeklyDayLeft : S::WeeklyDaysLeft));
 }
 
 void drawTopLevels(const Game& g) {
