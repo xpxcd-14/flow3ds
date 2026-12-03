@@ -60,10 +60,11 @@
     X(SetPalette2, "Dark Matter", "Materia oscura")                                                    \
     X(SetPalette3, "Honeycomb", "Panal")                                                               \
     X(SetPalette4, "Pretty Pink", "Rosa bonito")                                                       \
-    X(SetPalette5, "Blue tones", "Tonos azules")                                                       \
-    X(SetPalette6, "Red tones", "Tonos rojos")                                                         \
-    X(SetPalette7, "Green tones", "Tonos verdes")                                                      \
-    X(SetPalette8, "Pastel", "Pastel")                                                        \
+    X(SetPalette5, "Holiday Gift", "Regalo festivo")                                                       \
+    X(SetPalette6, "Blue tones", "Tonos azules")                                                       \
+    X(SetPalette7, "Red tones", "Tonos rojos")                                                         \
+    X(SetPalette8, "Green tones", "Tonos verdes")                                                      \
+    X(SetPalette9, "Pastel", "Pastel")                                                        \
     X(SetHint, "Up/Down: select   A: change   B: back", "Arriba/Abajo: elegir   A: cambiar   B: volver") \
     X(SndNoFirm, "dspfirm.cdc not found in SD:/3ds/", "falta dspfirm.cdc en SD:/3ds/")                 \
     X(SndFail, "DSP error 0x%08X", "error del DSP 0x%08X")                                             \

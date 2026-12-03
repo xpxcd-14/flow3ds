@@ -10,5 +10,5 @@ struct Settings {
     bool save(const char* path) const;
 };
 
-constexpr int PALETTE_COUNT = 9;
+constexpr int PALETTE_COUNT = 10;
 constexpr int LANGUAGE_COUNT = 2;

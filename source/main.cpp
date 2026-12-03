@@ -1051,7 +1051,7 @@ void drawBottomSettings(const Game& g) {
     static constexpr S kPaletteKeys[PALETTE_COUNT] = {
         S::SetPalette0, S::SetPalette1, S::SetPalette2, S::SetPalette3,
         S::SetPalette4, S::SetPalette5, S::SetPalette6, S::SetPalette7,
-        S::SetPalette8
+        S::SetPalette8, S::SetPalette9
     };
     values[2] = tr(kPaletteKeys[g.settings.palette]);
     values[3] = g.settings.bg ? tr(S::SetOn) : tr(S::SetOff);

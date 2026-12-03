@@ -40,7 +40,7 @@ FontSel pick(float px) {
 
 struct RGB { u8 r, g, b; };
 
-const RGB PALETTES[9][16] = {
+const RGB PALETTES[10][16] = {
     {   // classic
         {255, 0, 0},     {0, 128, 0},     {0, 0, 255},     {238, 238, 0},
         {255, 127, 0},   {0, 255, 255},   {255, 0, 255},   {140, 40, 20},
@@ -70,6 +70,12 @@ const RGB PALETTES[9][16] = {
         {255, 105, 95},  {255, 205, 230}, {145, 20, 65},   {255, 85, 165},
         {220, 115, 155}, {255, 240, 245}, {195, 130, 145}, {245, 60, 80},
         {165, 55, 95},   {255, 175, 175}, {215, 75, 185},  {245, 140, 175},
+    },
+    {   // HOLIDAY GIFT
+        {0, 145, 55},    {225, 25, 35},   {255, 175, 85},  {250, 250, 250},
+        {135, 240, 45},  {95, 225, 215},  {185, 25, 75},   {145, 75, 30},
+        {240, 200, 50},  {200, 235, 255}, {15, 95, 45},    {255, 115, 125},
+        {30, 165, 130},  {255, 220, 175}, {140, 45, 115},  {210, 245, 155},
     },
     {   // blue tones
         {0, 115, 255},   {0, 245, 210},   {115, 75, 255},  {165, 235, 255},
@@ -180,7 +186,7 @@ void titleText(float cx, float yc, float px, const char* str, const u32* colors,
     }
 }
 
-void setPalette(int index) { g_palette = (index >= 0 && index < 9) ? index : 0; }
+void setPalette(int index) { g_palette = (index >= 0 && index < 10) ? index : 0; }
 
 u32 flowColor(int i, u8 alpha) {
     const RGB& c = PALETTES[g_palette][i & 15];
