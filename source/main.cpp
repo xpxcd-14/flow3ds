@@ -220,10 +220,6 @@ void buildTrialList(Game& g) {
 }
 
 u32 trialSizeColor(int sizeIdx) { return sizeIdx == 0 ? COL_GREEN : sizeIdx == 1 ? COL_RED : COL_BLUE; }
-u32 dailyButtonColor(int ymd, int idx, float f = 1.f) {
-    const Rgb8 c = dailyColor(ymd, idx);
-    return rgb((u8)(c.r * f), (u8)(c.g * f), (u8)(c.b * f));
-}
 
 // define a list: hdr(id) -> {text, color, star}; item(id) -> {text, right-side text, color, star}
 struct HeaderView { std::string text; u32 color; bool star; };
@@ -271,10 +267,21 @@ bool pickCell(const Layout& l, const Board& b, int tx, int ty, int& cx, int& cy)
     return cx < b.width() && cy < b.height();
 }
 
+u32 gridColorForSize(int size) {
+    static const u32 COLORS[5] = {
+        rgb(102, 62, 62),   // 5x5
+        rgb(66, 102, 62),   // 6x6
+        rgb(62, 75, 102),   // 7x7
+        rgb(102, 99, 62),   // 8x8
+        rgb(102, 81, 62),   // 9x9
+    };
+    return COLORS[(((size - 5) % 5) + 5) % 5];
+}
+
 void drawBoard(const Board& b, const Layout& L) {
     const int w = b.width(), h = b.height(), cs = L.cell;
     const float bw = (float)(cs * w), bh = (float)(cs * h);
-    const u32 gridCol = rgb(66, 102, 62);
+    const u32 gridCol = gridColorForSize(w);
 
     gfx::rect((float)L.ox, (float)L.oy, Z, bw, bh, rgb(0, 0, 0, 150));  // translucent: the lines in the background are visible
 
@@ -821,6 +828,11 @@ void drawLevelButton(float x, float y, u32 border, bool selected, bool done, boo
 
 u32 sizeBorderColor(int size) { return SIZE_COLORS[(((size - 5) % 5) + 5) % 5]; }
 
+// darkens a color
+u32 dimColor(u32 c, float f) {
+    return rgb((u8)((c & 0xFF) * f), (u8)(((c >> 8) & 0xFF) * f), (u8)(((c >> 16) & 0xFF) * f), (u8)(c >> 24));
+}
+
 void drawBottomDaily(const Game& g) {
     const int ymd = todayYmd(), n = dailyCount(ymd), y0 = dailyY0(n);
     for (int i = 0; i < n; ++i) {
@@ -828,7 +840,7 @@ void drawBottomDaily(const Game& g) {
         const bool done = g.save.dailyDone(ymd, i);
         char label[16];
         snprintf(label, sizeof label, "%dx%d", dailySize(ymd, i), dailySize(ymd, i));
-        drawLevelButton(x, y, dailyButtonColor(ymd, i, done ? 0.6f : 1.f), i == g.dailySel, done, done, label);
+        drawLevelButton(x, y, dimColor(sizeBorderColor(dailySize(ymd, i)), done ? 0.6f : 1.f), i == g.dailySel, done, done, label);
     }
 }
 
@@ -839,7 +851,7 @@ void drawBottomWeekly(const Game& g) {
         const bool done = g.save.weeklyDone(week, i);
         char label[16];
         snprintf(label, sizeof label, "%d", i + 1);
-        drawLevelButton(x, y, sizeBorderColor(weeklySize(week, i)), i == g.weeklySel, done, done, label);
+        drawLevelButton(x, y, dimColor(sizeBorderColor(weeklySize(week, i)), done ? 0.6f : 1.f), i == g.weeklySel, done, done, label);
     }
 }
 

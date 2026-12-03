@@ -187,23 +187,3 @@ LevelDef dailyLevel(int ymd, int idx) {
     generateLevel(dailySize(ymd, idx), dailySeed(ymd, idx), d);
     return d;
 }
-
-Rgb8 dailyColor(int ymd, int idx) {
-    // random color for daily levels buttons
-    Rng base(dailySeed(ymd, 0) ^ 0x5151ull);
-    Rng jitter(dailySeed(ymd, idx) ^ 0x7777ull);
-    const float hue = (float)(((base.range(360) + idx * (360 / dailyCount(ymd)) + jitter.range(13) - 6) % 360 + 360) % 360);
-    const float s = 0.75f, v = (idx % 2 == 0) ? 0.82f : 0.62f;  // alt brightness
-    const float hp = hue / 60.f;
-    const float cch = v * s, x = cch * (1.f - std::fabs(std::fmod(hp, 2.f) - 1.f)), m = v - cch;
-    float r = 0, g = 0, b = 0;
-    switch ((int)hp) {
-        case 0: r = cch; g = x; break;
-        case 1: r = x; g = cch; break;
-        case 2: g = cch; b = x; break;
-        case 3: g = x; b = cch; break;
-        case 4: r = x; b = cch; break;
-        default: r = cch; b = x; break;
-    }
-    return {(uint8_t)((r + m) * 255.f), (uint8_t)((g + m) * 255.f), (uint8_t)((b + m) * 255.f)};
-}
