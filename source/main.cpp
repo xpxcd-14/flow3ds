@@ -839,7 +839,7 @@ void drawBottomDaily(const Game& g) {
         const float x = (float)(DAILY_BTN_X0 + (i % DAILY_COLS) * LV_CELL_W), y = (float)(y0 + (i / DAILY_COLS) * LV_CELL_H);
         const bool done = g.save.dailyDone(ymd, i);
         char label[16];
-        snprintf(label, sizeof label, "%dx%d", dailySize(ymd, i), dailySize(ymd, i));
+        snprintf(label, sizeof label, "%d", i + 1);
         drawLevelButton(x, y, dimColor(sizeBorderColor(dailySize(ymd, i)), done ? 0.6f : 1.f), i == g.dailySel, done, done, label);
     }
 }
