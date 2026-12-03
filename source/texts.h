@@ -39,7 +39,7 @@
     X(LvName, "level %d", "nivel %d")                                                                  \
     X(LvInfo, "%dx%d  -  %d flows", "%dx%d  -  %d flujos")                                             \
     X(LvBest, "best: %d moves", "mejor: %d movimientos")                                               \
-    X(LvHint, "D-Pad: move   L/R: page   A: play   B: back", "Cruceta: mover   L/R: página   A: jugar   B: atrás") \
+    X(LvHint, "D-Pad/Circle Pad: move   L/R: page   A: play   B: back", "Cruceta/Boton deslizante: mover   L/R: página   A: jugar   B: atrás") \
     X(PlayLevel, "level %d", "nivel %d")                                                               \
     X(HudFlows, "flows: %d/%d", "flujos: %d/%d")                                                       \
     X(HudMoves, "moves: %d", "movs: %d")                                                        \

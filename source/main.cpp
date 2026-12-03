@@ -38,7 +38,7 @@ constexpr int BOT_W = gfx::BOT_W;
 constexpr int SCR_H = gfx::SCR_H;
 constexpr float Z = gfx::Z;
 
-const char* const VERSION_TEXT = "v1.0";
+const char* const VERSION_TEXT = "v1.1";
 const char* const SAVE_ROOT = "sdmc:/3ds";
 const char* const SAVE_DIR = "sdmc:/3ds/flowfree3ds";
 const char* const SAVE_FILE = "sdmc:/3ds/flowfree3ds/save.txt";
@@ -488,8 +488,8 @@ void leavePlay(Game& g) {
 // --------------------------------------------------------------------
 void updateMenu(Game& g, u32 kDown, const touchPosition& t) {
     if (kDown & KEY_SELECT) { openSettings(g); return; }
-    if (kDown & KEY_DUP) g.menuSel = (g.menuSel + MENU_COUNT - 1) % MENU_COUNT;
-    if (kDown & KEY_DDOWN) g.menuSel = (g.menuSel + 1) % MENU_COUNT;
+    if (kDown & KEY_UP) g.menuSel = (g.menuSel + MENU_COUNT - 1) % MENU_COUNT;
+    if (kDown & KEY_DOWN) g.menuSel = (g.menuSel + 1) % MENU_COUNT;
     bool open = (kDown & KEY_A) != 0;
     if (kDown & KEY_TOUCH) {
         for (int i = 0; i < MENU_COUNT; ++i) {
@@ -528,8 +528,8 @@ void updatePacks(Game& g, u32 kDown, const touchPosition& t) {
     if (kDown & KEY_SELECT) { openSettings(g); return; }
     if (kDown & KEY_B) { audio::play(Sfx::Back); goTo(g, Screen::Menu); return; }
     if (g.packs.empty()) return;
-    if (kDown & KEY_DUP) g.packSel = g.packList.step(g.packSel, -1);
-    if (kDown & KEY_DDOWN) g.packSel = g.packList.step(g.packSel, +1);
+    if (kDown & KEY_UP) g.packSel = g.packList.step(g.packSel, -1);
+    if (kDown & KEY_DOWN) g.packSel = g.packList.step(g.packSel, +1);
     bool open = (kDown & KEY_A) != 0;
     if (kDown & KEY_TOUCH) {
         const int id = g.packList.itemAt((float)t.py);
@@ -549,10 +549,10 @@ void updateLevels(Game& g, u32 kDown, const touchPosition& t) {
     const int cols = lvCols(p), perPage = lvPerPage(p), x0 = lvX0(cols);
     int& sel = g.levelSel;
     if (kDown & KEY_SELECT) { openSettings(g); return; }
-    if (kDown & KEY_DLEFT) sel = std::max(0, sel - 1);
-    if (kDown & KEY_DRIGHT) sel = std::min(n - 1, sel + 1);
-    if (kDown & KEY_DUP) sel = std::max(0, sel - cols);
-    if (kDown & KEY_DDOWN) sel = std::min(n - 1, sel + cols);
+    if (kDown & KEY_LEFT) sel = std::max(0, sel - 1);
+    if (kDown & KEY_RIGHT) sel = std::min(n - 1, sel + 1);
+    if (kDown & KEY_UP) sel = std::max(0, sel - cols);
+    if (kDown & KEY_DOWN) sel = std::min(n - 1, sel + cols);
     if (kDown & KEY_L) sel = std::max(0, sel - perPage);
     if (kDown & KEY_R) sel = std::min(n - 1, sel + perPage);
     if (kDown & KEY_B) { audio::play(Sfx::Back); goTo(g, Screen::Packs); return; }
@@ -572,8 +572,8 @@ void updateLevels(Game& g, u32 kDown, const touchPosition& t) {
 void updateTrialMenu(Game& g, u32 kDown, const touchPosition& t) {
     if (kDown & KEY_SELECT) { openSettings(g); return; }
     if (kDown & KEY_B) { audio::play(Sfx::Back); goTo(g, Screen::Menu); return; }
-    if (kDown & KEY_DUP) g.ttSel = g.ttList.step(g.ttSel, -1);
-    if (kDown & KEY_DDOWN) g.ttSel = g.ttList.step(g.ttSel, +1);
+    if (kDown & KEY_UP) g.ttSel = g.ttList.step(g.ttSel, -1);
+    if (kDown & KEY_DOWN) g.ttSel = g.ttList.step(g.ttSel, +1);
     bool open = (kDown & KEY_A) != 0;
     if (kDown & KEY_TOUCH) {
         const int id = g.ttList.itemAt((float)t.py);
@@ -591,10 +591,10 @@ void updateDailyMenu(Game& g, u32 kDown, const touchPosition& t) {
     if (kDown & KEY_B) { audio::play(Sfx::Back); goTo(g, Screen::Menu); return; }
     const int ymd = todayYmd(), n = dailyCount(ymd), y0 = dailyY0(n);
     g.dailySel = std::min(g.dailySel, n - 1);
-    if (kDown & KEY_DLEFT) g.dailySel = std::max(0, g.dailySel - 1);
-    if (kDown & KEY_DRIGHT) g.dailySel = std::min(n - 1, g.dailySel + 1);
-    if (kDown & KEY_DUP)   g.dailySel = std::max(0, g.dailySel - DAILY_COLS);
-    if (kDown & KEY_DDOWN) g.dailySel = std::min(n - 1, g.dailySel + DAILY_COLS);
+    if (kDown & KEY_LEFT) g.dailySel = std::max(0, g.dailySel - 1);
+    if (kDown & KEY_RIGHT) g.dailySel = std::min(n - 1, g.dailySel + 1);
+    if (kDown & KEY_UP)   g.dailySel = std::max(0, g.dailySel - DAILY_COLS);
+    if (kDown & KEY_DOWN) g.dailySel = std::min(n - 1, g.dailySel + DAILY_COLS);
     bool open = (kDown & KEY_A) != 0;
     if (kDown & KEY_TOUCH) {
         const int col = (t.px - DAILY_BTN_X0) / LV_CELL_W, row = (t.py - y0) / LV_CELL_H;
@@ -614,10 +614,10 @@ void updateWeeklyMenu(Game& g, u32 kDown, const touchPosition& t) {
     if (kDown & KEY_SELECT) { openSettings(g); return; }
     if (kDown & KEY_B) { audio::play(Sfx::Back); goTo(g, Screen::Menu); return; }
     int& sel = g.weeklySel;
-    if (kDown & KEY_DLEFT) sel = std::max(0, sel - 1);
-    if (kDown & KEY_DRIGHT) sel = std::min(WEEKLY_COUNT - 1, sel + 1);
-    if (kDown & KEY_DUP) sel = std::max(0, sel - LV_COLS);
-    if (kDown & KEY_DDOWN) sel = std::min(WEEKLY_COUNT - 1, sel + LV_COLS);
+    if (kDown & KEY_LEFT) sel = std::max(0, sel - 1);
+    if (kDown & KEY_RIGHT) sel = std::min(WEEKLY_COUNT - 1, sel + 1);
+    if (kDown & KEY_UP) sel = std::max(0, sel - LV_COLS);
+    if (kDown & KEY_DOWN) sel = std::min(WEEKLY_COUNT - 1, sel + LV_COLS);
     bool open = (kDown & KEY_A) != 0;
     if (kDown & KEY_TOUCH) {
         const int col = (t.px - LV_X0) / LV_CELL_W, row = (t.py - LV_Y0) / LV_CELL_H;
@@ -717,8 +717,8 @@ void changeSetting(Game& g, int row) {
 
 void updateSettings(Game& g, u32 kDown, const touchPosition& t) {
     if (kDown & KEY_B) { audio::play(Sfx::Back); goTo(g, g.settingsReturn); return; }
-    if (kDown & KEY_DUP) g.settingsSel = (g.settingsSel + SET_ROWS - 1) % SET_ROWS;
-    if (kDown & KEY_DDOWN) g.settingsSel = (g.settingsSel + 1) % SET_ROWS;
+    if (kDown & KEY_UP) g.settingsSel = (g.settingsSel + SET_ROWS - 1) % SET_ROWS;
+    if (kDown & KEY_DOWN) g.settingsSel = (g.settingsSel + 1) % SET_ROWS;
     if (kDown & KEY_A) changeSetting(g, g.settingsSel);
     if ((kDown & KEY_TOUCH) && t.py >= SET_Y0) {
         const int row = (t.py - SET_Y0) / SET_ROW_H;
@@ -1026,7 +1026,7 @@ void drawBottomPlay(const Game& g) {
     char third[48];
     hudThird(g, third, sizeof third);
     g_gridColor = g.mode == Mode::Free ? gridColorForPack(curPack(g)) : GRID_GREEN;
-    
+
     if (g.flipping) {
         const int t = (int)(osGetTime() - g.flipStart);
         C2D_ViewReset();
