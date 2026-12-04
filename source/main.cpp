@@ -221,7 +221,10 @@ void buildTrialList(Game& g) {
     }
 }
 
-u32 trialSizeColor(int sizeIdx) { return sizeIdx == 0 ? COL_GREEN : sizeIdx == 1 ? COL_RED : COL_BLUE; }
+u32 trialSizeColor(int sizeIdx) {
+    static const u32 COLORS[5] = {COL_GREEN, COL_RED, COL_BLUE, COL_YELLOW, COL_WARN};
+    return COLORS[sizeIdx % 5];
+}
 
 // define a list: hdr(id) -> {text, color, star}; item(id) -> {text, right-side text, color, star}
 struct HeaderView { std::string text; u32 color; bool star; };
@@ -778,7 +781,7 @@ void drawBottomMenu(const Game& g) {
     const float a2 = g.menuStagger ? anim::staggerAlpha(t, 2) : 1.f;
     if (pendingW > 0 && a2 > 0.f) {
         const float bx = std::max(214.f, 30.f + gfx::textWidth(22, labels[2]) + 12.f);
-        gfx::banner(bx, MENU_Y[2] - 8.5f, 31, 17, gfx::withAlpha(rgb(40, 110, 255), a2));
+        gfx::banner(bx, MENU_Y[2] - 8.5f, 31, 17, gfx::withAlpha(rgb(25, 83, 253), a2));
         gfx::text(bx + 16, MENU_Y[2], 14, gfx::withAlpha(COL_TEXT, a2), CENTER, "%d", pendingW);
     }
     const float a3 = g.menuStagger ? anim::staggerAlpha(t, 3) : 1.f;

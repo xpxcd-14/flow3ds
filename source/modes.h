@@ -4,9 +4,9 @@
 #include <cstddef>
 #include <cstdio>
 
-constexpr int TT_SIZE_COUNT = 3;
+constexpr int TT_SIZE_COUNT = 5;
 constexpr int TT_DURATION_COUNT = 4;
-constexpr int TT_SIZES[TT_SIZE_COUNT] = {5, 6, 7};
+constexpr int TT_SIZES[TT_SIZE_COUNT] = {5, 6, 7, 8, 9};
 constexpr int TT_SECONDS[TT_DURATION_COUNT] = {30, 60, 120, 240};
 
 inline int ttRowId(int sizeIdx, int durIdx) { return sizeIdx * TT_DURATION_COUNT + durIdx; }
