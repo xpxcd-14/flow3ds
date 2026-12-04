@@ -273,11 +273,13 @@ bool pickCell(const Layout& l, const Board& b, int tx, int ty, int& cx, int& cy)
 }
 
 const u32 GRID_GREEN = rgb(66, 102, 62);
-u32 g_gridColor = GRID_GREEN;
+const u32 GRID_RED = rgb(102, 62, 62);
+const u32 GRID_BLUE = rgb(62, 75, 102);
+u32 g_gridColor = GRID_GREEN;  // set in drawBottomPlay
 
 u32 gridColorForPack(const Pack& p) {
-    if (p.b > p.r && p.b > p.g) return rgb(62, 75, 102);
-    if (p.r > p.g && p.r > p.b) return rgb(102, 62, 62);
+    if (p.b > p.r && p.b > p.g) return GRID_BLUE;
+    if (p.r > p.g && p.r > p.b) return GRID_RED;
     return GRID_GREEN;
 }
 
@@ -1028,7 +1030,10 @@ void hudThird(const Game& g, char* out, size_t n) {
 void drawBottomPlay(const Game& g) {
     char third[48];
     hudThird(g, third, sizeof third);
-    g_gridColor = g.mode == Mode::Free ? gridColorForPack(curPack(g)) : GRID_GREEN;
+    g_gridColor = g.mode == Mode::Free   ? gridColorForPack(curPack(g))
+                : g.mode == Mode::Daily  ? GRID_RED
+                : g.mode == Mode::Weekly ? GRID_BLUE
+                                         : GRID_GREEN;
 
     if (g.flipping) {
         const int t = (int)(osGetTime() - g.flipStart);

@@ -18,7 +18,7 @@ ROMFS       := romfs
 
 APP_TITLE       := flow3ds
 APP_DESCRIPTION := Flow Free for the Nintendo 3DS
-APP_AUTHOR      := Homebrew
+APP_AUTHOR      := xpxcd14
 
 MAKEROM    ?= makerom
 BANNERTOOL ?= bannertool
@@ -109,7 +109,7 @@ cia: all
 		-exefslogo \
 		-icon "$(CIA_SMDH)" \
 		-banner "$(BANNER_BNR)" \
-		-major 1 -minor 0 -micro 0
+		-major 1 -minor 1 -micro 0
 
 	@echo CIA: $(TARGET).cia
 
