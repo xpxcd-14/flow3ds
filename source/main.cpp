@@ -663,7 +663,8 @@ void updatePlay(Game& g, u32 kDown, u32 kHeld, u32 kUp, const touchPosition& t) 
     }
 
     if (g.won) {
-        if (kDown & KEY_A) {
+        const bool tap = (kDown & KEY_TOUCH) && osGetTime() - g.winStart > 700;
+        if ((kDown & KEY_A) || tap) {
             audio::play(Sfx::Select);
             if (g.mode == Mode::Free) {
                 if (g.levelSel + 1 < n) flipToLevel(g, g.levelSel + 1);
@@ -1049,6 +1050,8 @@ void drawBottomPlay(const Game& g) {
     drawPlayArea(g.board, third);
 
     if (g.won) {
+        const float dim = anim::resultAlpha((int)(osGetTime() - g.winStart));
+        if (dim > 0.f) gfx::rect(0, 0, Z, BOT_W, SCR_H, rgb(0, 0, 0, (u8)(dim * 110.f)));
         const float a = anim::boardStarAlpha((int)(osGetTime() - g.winStart));
         if (a > 0.f) {
             const Layout L = boardLayout(g.board);
