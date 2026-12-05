@@ -12,7 +12,7 @@
 
 ## Controls
 
-- **D-Pad / Touch:** Navigate menus and select options.
+- **D-Pad / Circle Pad:** Navigate menus.
 - **A / B:** Enter / go back.
 - **L / R:** Previous / Next level / page.
 - **X:** Reset current puzzle.
@@ -23,8 +23,8 @@
 
 ## Game modes
 
-- **Free play:** the packs and levels (Intro / Manias).
-- **Time trial:** you choose a size (5x5, 6x6, 7x7) and a duration (30 s, 1, 2, or 4 min) and solve **as many puzzles as you can** before time runs out.
+- **Free play:** Packs and levels (Intro / Manias / Progression).
+- **Time trial:** You choose a size (5x5 - 9x9) and a duration (30 s, 1, 2, or 4 min) and solve **as many puzzles as you can** before time runs out.
 - **Daily puzzles:** There are 2-12 per day, each with a **random size between 5x5 and 9x9**. They are the same across all consoles for any given date (as they are generated based on the console's date). Completing all earns you **1 hint**.
 - **Weekly puzzles:** 30 puzzles every week. Complete all 30 to earn **5 hints**.
 
